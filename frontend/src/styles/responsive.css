@@ -1,0 +1,217 @@
+/* Comfortable sizing on every screen: medium buttons and boxes, compact cards.
+   Loaded last (main.jsx). Delete that import to go back to the earlier sizes. */
+
+/* ---------- all screens: medium controls ---------- */
+.btn { padding: 9px 16px; font-size: 13.5px; }
+.btn-sm { padding: 6px 11px; font-size: 12.5px; }
+.btn-lg { padding: 11px 20px; font-size: 14px; }
+.btn-icon { padding: 8px; }
+.input, .select, .textarea { padding: 9px 12px; }
+.nav-login, .nav-book { padding: 8px 18px; min-width: 96px; }
+
+/* ---------- all screens: compact cards ---------- */
+.card-pad { padding: 18px; }
+.card-head { padding-top: 13px; padding-bottom: 13px; }
+.card.feature { padding: 18px 16px; }
+.feature .ic { width: 48px; height: 48px; margin-bottom: 10px; }
+.feature h4 { font-size: 16px; margin-bottom: 4px; }
+.section { padding: 52px 0; }
+.section-sm { padding: 32px 0; }
+.section-head { margin-bottom: 26px; }
+.section-title { font-size: clamp(23px, 3vw, 32px); }
+.testimonial { padding: 20px; }
+.stat-strip .num { font-size: 32px; }
+.grid > .card.stat { padding: 13px 14px; gap: 12px; }
+.stat .si { width: 38px; height: 38px; border-radius: 10px; }
+.stat .val { font-size: clamp(18px, 1.5vw, 22px); }
+.dash-content { padding: 22px; }
+.dash-content .grid { gap: 16px; }
+.dash-content .grid.mb-24 { margin-bottom: 18px; }
+.option { padding: 13px 14px; }
+.option .btn { white-space: normal; text-align: center; max-width: 100%; }
+.option { min-width: 0; }
+
+/* booking confirmation buttons wrap instead of running off the screen */
+.pass-actions { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 640px) { .pass-actions { flex-direction: column; align-items: stretch; gap: 8px; } }
+
+/* ---------- PC and laptop ---------- */
+@media (min-width: 1025px) {
+  .home .rooms-grid .room-img { aspect-ratio: 16 / 10; height: auto; }
+}
+
+/* ---------- Tablet ---------- */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .dash-content { padding: 16px; }
+  .dash-content .grid.g-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .container .grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .dash-content .container .grid.g-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 640px) {
+  .btn { padding: 9px 14px; min-height: 40px; font-size: 13.5px; }
+  .btn-sm { min-height: 34px; padding: 6px 10px; }
+  .btn-icon { min-width: 38px; }
+  /* 16px stops iPhones zooming in when a box is tapped */
+  .input, .select, .textarea { font-size: 16px; padding: 8px 11px; }
+
+  .section { padding: 32px 0; }
+  .section-sm { padding: 22px 0; }
+  .section-head { margin-bottom: 18px; }
+  .card-pad, .card-body { padding: 14px; }
+  .card-head { padding: 11px 14px; }
+
+  .hero-royal h1 { font-size: 34px; }
+  .hero-tag { font-size: 19px !important; margin: 8px 0 6px !important; }
+  .hero-sub { font-size: 14px; }
+  .page-hero h1 { font-size: 27px; }
+  .glass-search .gcard { padding-top: 8px; padding-bottom: 8px; }
+
+  /* facility and number tiles sit two to a row */
+  .container .grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card.feature { padding: 12px 10px; }
+  .card.feature p { font-size: 12px; }
+  .feature .ic { width: 40px; height: 40px; }
+  .feature h4 { font-size: 14px; }
+  .stat-strip .num { font-size: 26px; }
+
+  /* dashboard tiles: icon beside the number instead of a tall box */
+  .dash-content { padding: 12px; }
+  .dash-content .grid.g-4, .dash-content .grid.g-3 { gap: 8px; }
+  .dash-content .grid > .card.stat { flex-direction: row; align-items: center; gap: 9px; padding: 10px; }
+  .dash-content .stat .si { width: 32px; height: 32px; }
+  .dash-content .stat .si svg { width: 16px; height: 16px; }
+  .dash-content .stat .lbl { font-size: 11px; line-height: 1.25; }
+  .dash-content .stat .val { font-size: 17px; }
+  .dash-content .stat .delta { font-size: 10.5px; }
+  .page-head h1 { font-size: 21px; }
+
+  .option { padding: 11px 12px; }
+  .media-main { height: 220px; }
+  .cta-band { padding: 24px 18px; }
+  .testimonial { padding: 16px; }
+
+  /* walk-in room cards two to a row, calendar month controls wrap */
+  .dash-content .card-body > .grid.g-2.mt-16 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dash-content .card-body > .grid.g-2.mt-16 > .option > .row.between { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .cal-bar-top > .row { width: 100%; flex-wrap: nowrap; }
+  .cal-bar-top .input { flex: 1; width: auto; min-width: 0; }
+  .cal-bar-top .btn { flex: 0 0 auto; padding-inline: 9px; }
+  .cal-bar-top h3 { font-size: 14px; }
+}
+
+/* ---------- TV and very large screens: readable from a distance, without oversized boxes ---------- */
+@media (min-width: 1800px) and (min-height: 900px) { :root { --ui-scale: 1.1; } }
+@media (min-width: 2400px) and (min-height: 1200px) { :root { --ui-scale: 1.4; } }
+@media (min-width: 3400px) and (min-height: 1800px) { :root { --ui-scale: 2; } }
+
+/* =====================================================================
+   Phones (incl. iPhone SE 320/375px): coupons, footer, My Account
+   ===================================================================== */
+@media (max-width: 640px) {
+  /* ---- home "Offers & Coupons" slider: a coupon ticket ---- */
+  .offer-slider { border-radius: 16px; }
+  .offer-slide { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 18px 16px 62px; text-align: left; }
+  .offer-worth, .offer-worth.long { flex-direction: row; align-self: flex-start; gap: 6px; width: auto; height: auto; padding: 7px 16px; border-radius: 999px; border: 2px dashed var(--navy-900); outline: 3px solid var(--gold); margin: 3px 3px 12px; }
+  .offer-worth b, .offer-worth.long b { font-size: 22px; line-height: 1.1; white-space: nowrap; }
+  .offer-worth span { font-size: 12px; letter-spacing: .16em; }
+  .offer-text { width: 100%; min-width: 0; }
+  .offer-text .eyebrow { display: none; }
+  .offer-text h3 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .offer-text p { font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+  .offer-code { display: flex; width: 100%; justify-content: flex-start; flex-wrap: nowrap; gap: 6px; padding: 9px 12px; }
+  .offer-code span { flex: 1; text-align: left; }
+  .offer-code span { min-width: 0; font-size: 16px; letter-spacing: .06em; margin-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .offer-code svg { flex-shrink: 0; }
+  .offer-slide > .btn { width: 100%; justify-content: center; margin-top: 10px; }
+  .offer-arrow { top: auto; bottom: 14px; transform: none; width: 36px; height: 36px; }
+  .offer-arrow.prev { left: calc(50% - 44px); }
+  .offer-arrow.next { right: calc(50% - 44px); }
+
+  /* ---- booking "Show coupons" list: code + Apply on top, text below ---- */
+  .coupon-list { max-width: none; }
+  .coupon-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 12px; }
+  .coupon-card .coupon-code { justify-self: start; max-width: 100%; overflow-wrap: anywhere; }
+  .coupon-card .btn { margin-left: 0; }
+  .coupon-card .coupon-info { grid-column: 1 / -1; }
+
+  /* ---- footer: tidy two-column layout ---- */
+  .footer-cta { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; padding: 26px 0; }
+  .footer-cta h3 { font-size: 21px; }
+  .footer-cta p { font-size: 12.5px; line-height: 1.6; }
+  .footer-cta > .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .footer-cta > .row .btn { width: 100%; justify-content: center; padding-inline: 10px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 26px 18px; padding: 28px 0 22px; }
+  .footer-brand, .footer-grid > div:last-child { grid-column: 1 / -1; }
+  .footer-brand { text-align: center; }
+  .footer-brand > .row { justify-content: center; }
+  .footer-brand p { margin: 12px auto 0; font-size: 13px; }
+  .footer-social { justify-content: center; margin-top: 14px; }
+  .footer h4 { font-size: 16px; margin-bottom: 12px; padding-bottom: 9px; }
+  .footer ul { gap: 9px; font-size: 13.5px; }
+  .footer-grid nav a:hover { transform: none; }
+  .footer-contact { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px 14px !important; font-size: 13px; }
+  .footer-contact li { gap: 8px; min-width: 0; }
+  .footer-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 16px 0; font-size: 12px; }
+  .footer-trust span { align-items: flex-start; line-height: 1.45; }
+  .footer-trust svg { flex-shrink: 0; margin-top: 1px; }
+  .footer-bottom .container { flex-direction: column; gap: 10px; text-align: center; }
+  .footer-legal { gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+  /* ---- My Account ---- */
+  .acct { gap: 14px; }
+  .acct-side { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px !important; }
+  .acct-side .sb-link { justify-content: center; padding: 10px 6px; font-size: 13px; }
+  .page-hero .container.row { gap: 12px; }
+  .bk-card { padding: 12px; }
+  .bk-row { gap: 12px; }
+  .bk-main { min-width: 0; flex-basis: 100%; }
+  .bk-thumb { width: 100%; height: 140px; }
+  .bk-actions { width: 100%; }
+  .bk-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .kyc-doc { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .addon-line { flex-wrap: wrap; }
+  .addon-side { width: 100%; justify-content: space-between; padding-left: 68px; }
+  .addons-head .btn { width: 100%; justify-content: center; }
+  .addon-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .addon-pick-img { height: 80px; }
+}
+
+/* iPhone SE (1st gen) and other 320–375px phones */
+@media (max-width: 380px) {
+  .offer-text h3 { font-size: 18px; }
+  .offer-code span { font-size: 14px; letter-spacing: .04em; }
+  .container { padding-left: 14px; padding-right: 14px; }
+  .footer-contact { grid-template-columns: 1fr; }
+  .footer-cta > .row .btn { font-size: 13px; }
+  .acct-side .sb-link { font-size: 12px; gap: 6px; }
+  .addon-side { padding-left: 0; }
+  .addon-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .addon-pick-body { padding: 8px 10px; }
+}
+@media (max-width: 640px) {
+  .kyc-doc .kyc-icon { display: none; }
+  .kyc-kv { display: grid; grid-template-columns: 92px minmax(0, 1fr) !important; gap: 8px 10px; }
+  .kyc-kv dd { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* ---- coupon slider on tablets: amount on the left, details and button on the right ---- */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .offer-slide { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 28px; row-gap: 14px; align-items: center; justify-content: stretch; padding: 26px 64px; text-align: left; }
+  .offer-worth { grid-row: 1 / span 2; width: 128px; height: 128px; }
+  .offer-worth b { font-size: 30px; }
+  .offer-worth.long b { font-size: 23px; }
+  .offer-text h3 { font-size: 22px; }
+  .offer-slide > .btn { grid-column: 2; justify-self: start; }
+}
+/* long amounts (₹10,000) fit inside the circle on laptops too */
+@media (min-width: 1025px) { .offer-worth.long b { font-size: 28px; } }
+
+/* Phones: tabs wrap as tidy, compact chips */
+@media (max-width: 640px) {
+  .tabs { gap: 6px; padding: 8px 8px 10px; }
+  .tabs .tab { padding: 7px 12px; font-size: 13px; border: 1px solid var(--border); border-radius: 999px; margin-bottom: 0; background: #fff; }
+  .tabs .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tabs .tab.active .badge, .tabs .tab.active span { color: inherit; }
+}

@@ -1,0 +1,19 @@
+# Frontend
+frontend/node_modules/
+frontend/dist/
+# Backend
+backend/.venv/
+**/__pycache__/
+backend/.env
+backend/.pytest_cache/
+# Database (runtime data — schema.sql is kept)
+database/*.db
+database/*.db-*
+database/uploads/
+# Server start/stop log
+logs/
+# Local backups (contain guest data and KYC files)
+_backup/
+# Local env files with secrets
+.env
+*.env.local

@@ -1,0 +1,155 @@
+/* Home page motion and advertising blocks (components/home.jsx) */
+
+/* ---------- Scroll-in slides ---------- */
+.home { overflow-x: clip; }
+.reveal { opacity: 0; transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.reveal.from-up { transform: translateY(40px); }
+.reveal.from-left { transform: translateX(-60px); }
+.reveal.from-right { transform: translateX(60px); }
+.reveal.in { opacity: 1; transform: none; }
+.grid > .reveal { min-width: 0; display: flex; flex-direction: column; }
+.grid > .reveal > * { flex: 1; }
+
+/* ---------- Sliding facility strip ---------- */
+.marquee { overflow: hidden; background: var(--navy); color: #fff; border-block: 2px solid var(--gold); }
+.marquee-track { display: flex; width: max-content; animation: marquee 35s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.marquee li { display: flex; align-items: center; gap: 10px; padding: 14px 34px; white-space: nowrap; font-weight: 600; }
+.marquee li svg { color: var(--gold); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- Coupon slider ---------- */
+.offer-slider { position: relative; overflow: hidden; border-radius: 18px; border: 2px solid var(--gold); background: linear-gradient(120deg, var(--navy-900), var(--navy-700)); color: #fff; }
+.offer-track { display: flex; transition: transform .45s cubic-bezier(.5, 0, .2, 1); }
+.offer-slide { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; gap: 36px; flex-wrap: wrap; padding: 30px 62px; text-align: center; }
+.offer-worth { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 150px; height: 150px; border-radius: 50%; background: var(--gold); color: var(--navy-900); border: 3px dashed var(--navy-900); outline: 4px solid var(--gold); font-family: var(--serif); }
+.offer-worth b { font-size: 36px; line-height: 1; }
+.offer-worth span { font-weight: 700; letter-spacing: .2em; }
+.offer-text h3 { color: #fff; font-family: var(--serif); font-size: 26px; margin: 4px 0; }
+.offer-text p { margin: 0 0 12px; color: #cbd5e1; }
+.offer-code { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 2px dashed var(--gold); border-radius: 10px; color: #fff; font-size: 13px; }
+.offer-code span { color: var(--gold); font-size: 18px; font-weight: 800; letter-spacing: .1em; margin-right: 6px; }
+.offer-code:hover { background: rgba(212, 175, 55, .15); }
+.offer-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
+.offer-arrow:hover { background: var(--gold); color: var(--navy-900); }
+.offer-arrow.prev { left: 14px; }
+.offer-arrow.next { right: 14px; }
+.offer-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.offer-list button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 2px solid var(--navy); background: #fff; color: var(--navy); font-size: 13px; transition: background .3s, color .3s; }
+.offer-list button.on { background: var(--navy); color: #fff; }
+.offer-list button.on svg, .offer-list button.on b { color: var(--gold); }
+
+/* ---------- Promo film ---------- */
+/* full-width rectangle, edge to edge; height capped so it never runs past the screen */
+.promo-video { position: relative; width: 100vw; margin-left: calc(50% - 50vw); aspect-ratio: 16/9; max-height: 88vh; overflow: hidden;
+  background: #061a33; border-top: 3px solid var(--gold); border-bottom: 3px solid var(--gold); }
+.promo-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.promo-controls { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 10px; }
+.promo-toggle { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(6, 26, 51, .75); color: #fff; border: 1px solid rgba(255, 255, 255, .4); cursor: pointer; }
+/* in full screen the whole film shows, letter-boxed on black */
+.promo-video.is-full, .promo-video:fullscreen { width: 100vw; height: 100vh; max-height: none; margin: 0; aspect-ratio: auto; border: 0; background: #000; }
+.promo-video:fullscreen video, .promo-video.is-full video { object-fit: contain; }
+.promo-video:fullscreen .promo-controls { right: 28px; bottom: 28px; }
+.promo-video:fullscreen .promo-sound { left: 28px; bottom: 28px; }
+.promo-toggle:hover { background: var(--gold); color: var(--navy-900); }
+
+/* ---------- Hover life on cards and photos ---------- */
+.home .room-card { transition: transform .25s, box-shadow .25s; }
+.home .room-card:hover { transform: translateY(-6px); box-shadow: 0 18px 36px rgba(9, 38, 71, .18); }
+.home .room-card .room-img img { transition: transform .6s; }
+.home .room-card:hover .room-img img { transform: scale(1.07); }
+.home .feature .ic { transition: transform .4s, background .3s, color .3s; }
+.home .card.feature:hover .ic { transform: rotateY(360deg); background: var(--navy); color: var(--gold); }
+
+/* ---------- Smaller cards on the home page only ---------- */
+/* Rooms */
+/* Rooms & Suites: two large cards per row */
+.home .rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1120px; margin-inline: auto; gap: 30px; }
+.home .rooms-grid .rc .room-img { aspect-ratio: 16/9; }
+.home .rooms-grid .rc .room-body { padding: 20px 22px 22px; gap: 10px; }
+.home .rooms-grid .rc .room-body h3 { font-size: 24px; }
+.home .rooms-grid .rc .rc-price { font-size: 25px; }
+.home .rooms-grid .rc .rc-meta { font-size: 14.5px; gap: 6px 18px; }
+.home .rooms-grid .rc .rc-chips span { font-size: 12px; padding: 4px 10px; }
+.home .rooms-grid .rc .rc-btn { padding: 12px; font-size: 15px; }
+/* Facilities */
+.home .grid.g-4:has(> .reveal > .feature) { max-width: 1160px; margin-inline: auto; gap: 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home .grid.g-4 > .reveal:has(> .feature) { display: flex; } /* every card in a row is the same height */
+.home .card.feature { width: 100%; padding: 30px 24px 28px; border-radius: 18px; justify-content: flex-start; }
+.home .card.feature .ic { width: 64px; height: 64px; margin-bottom: 16px; flex: 0 0 auto; }
+.home .card.feature .ic svg { width: 28px; height: 28px; }
+.home .card.feature h4 { font-size: 19px; margin-bottom: 8px; line-height: 1.3; }
+.home .card.feature p { font-size: 14px; line-height: 1.6; margin: 0; }
+/* tablets: two roomy columns */
+@media (max-width: 1100px) {
+  .home .grid.g-4:has(> .reveal > .feature) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; gap: 18px; }
+}
+/* phones: one card per row, icon beside the text so nothing is squeezed */
+@media (max-width: 640px) {
+  .home .grid.g-4:has(> .reveal > .feature) { grid-template-columns: 1fr; gap: 12px; }
+  .home .card.feature { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 16px; align-items: center; text-align: left; padding: 16px 18px; border-radius: 16px; }
+  .home .card.feature .ic { grid-row: 1 / span 2; width: 52px; height: 52px; margin: 0; }
+  .home .card.feature h4 { align-self: end; }
+  .home .card.feature p { align-self: start; }
+  .home .card.feature .ic svg { width: 24px; height: 24px; }
+  .home .card.feature h4 { font-size: 17px; margin-bottom: 3px; }
+  .home .card.feature p { font-size: 13.5px; line-height: 1.5; }
+}
+/* Services */
+.home .grid.g-3 { max-width: 1080px; margin-inline: auto; gap: 28px; }
+.home .grid.g-3 .room-card .room-img { aspect-ratio: 2/1 !important; } /* overrides the inline 16/9 */
+.home .grid.g-3 .room-body { padding: 14px; gap: 7px; }
+.home .grid.g-3 .room-body h3 { font-size: 16px !important; }
+.home .grid.g-3 .room-body .price { font-size: 17px !important; }
+.home .grid.g-3 .room-body p { font-size: 12px; }
+/* Guest reviews */
+.home .testimonial { padding: 18px; font-size: 14px; }
+.home .testimonial .mt-16 { margin-top: 10px; }
+.home .testimonial .row.between { padding-top: 12px; }
+
+/* On phones, keep single cards from filling the whole width */
+@media (max-width: 640px) {
+  .home .grid.g-3 { max-width: 320px; }
+  .home .rooms-grid { grid-template-columns: 1fr; max-width: 460px; gap: 20px; }
+  .home .rooms-grid .rc .room-body h3 { font-size: 20px; }
+  .home .rooms-grid .rc .rc-price { font-size: 21px; }
+}
+
+/* ---------- Corner advertisement ---------- */
+.pop-ad { position: fixed; left: 18px; bottom: 18px; z-index: 90; width: 290px; border-radius: 16px; overflow: hidden; background: #fff; border: 2px solid var(--navy); box-shadow: 0 20px 44px rgba(6, 26, 51, .35); animation: popIn .6s cubic-bezier(.2, .8, .2, 1); }
+.pop-img { height: 110px; background-size: cover; background-position: center; }
+.pop-body { padding: 12px 16px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.pop-body b { color: var(--navy); font-family: var(--serif); font-size: 17px; line-height: 1.25; }
+.pop-body p { margin: 0 0 6px; font-size: 13px; }
+.pop-close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(6, 26, 51, .75); color: #fff; }
+@keyframes popIn { from { opacity: 0; transform: translateX(-110%); } }
+
+@media (max-width: 600px) {
+  /* coupon slider phone layout lives in responsive.css */
+  .pop-img { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none !important; transition: none; }
+  .marquee-track, .pop-ad { animation: none; }
+  .offer-track { transition: none; }
+}
+
+/* ---------- Promo film: sound button ---------- */
+.promo-sound { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 13px;
+  border-radius: 999px; background: rgba(6, 26, 51, .78); color: #fff; border: 1px solid rgba(255, 255, 255, .45); font-size: 14px; font-weight: 600;
+  cursor: pointer; backdrop-filter: blur(6px); transition: background .2s, color .2s, border-color .2s; animation: promo-nudge 2.4s ease-in-out 1.5s 3; }
+.promo-sound:hover { background: var(--gold); color: var(--navy-900); border-color: var(--gold); }
+.promo-sound.on { background: var(--gold); color: var(--navy-900); border-color: var(--gold); animation: none; }
+@keyframes promo-nudge { 0%, 100% { transform: none; } 45% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(212, 175, 55, .35); } }
+.promo-sound .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.promo-sound .eq b { width: 3px; background: currentColor; border-radius: 2px; animation: promo-eq .9s ease-in-out infinite; }
+.promo-sound .eq b:nth-child(2) { animation-delay: -.3s; }
+.promo-sound .eq b:nth-child(3) { animation-delay: -.6s; }
+@keyframes promo-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+@media (max-width: 480px) { .promo-sound span { display: none; } .promo-sound { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .promo-sound, .promo-sound .eq b { animation: none; } }
+
+/* offer slider with reduced motion: the next coupon fades in instead of sliding */
+.offer-track.offer-fade { transition: none; animation: offer-fade-in .4s ease both; }
+@keyframes offer-fade-in { from { opacity: 0; } }

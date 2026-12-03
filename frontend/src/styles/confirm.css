@@ -1,0 +1,53 @@
+/* ---------- In-app confirmation dialog (components/ConfirmDialog.jsx) ---------- */
+.cfm-backdrop { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(6, 26, 51, .55); backdrop-filter: blur(3px); animation: cfm-fade .18s ease-out; }
+.cfm-backdrop.leaving { animation: cfm-fade-out .16s ease-in forwards; }
+.cfm { position: relative; width: min(440px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: #fff; border-radius: 20px;
+  padding: 30px 26px 18px; text-align: center; box-shadow: 0 30px 70px rgba(2, 10, 24, .4); animation: cfm-pop .28s cubic-bezier(.2, 1.3, .4, 1); }
+.cfm-backdrop.leaving .cfm { animation: cfm-drop .16s ease-in forwards; }
+@keyframes cfm-fade { from { opacity: 0; } }
+@keyframes cfm-fade-out { to { opacity: 0; } }
+@keyframes cfm-pop { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@keyframes cfm-drop { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+.cfm-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted); background: none; border: 0; cursor: pointer; }
+.cfm-x:hover { background: #f1f5f9; color: var(--navy); }
+
+.cfm-icon { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center;
+  animation: cfm-ring 1.6s ease-out .2s; }
+.cfm-danger .cfm-icon { background: #fee2e2; color: #dc2626; --ring: rgba(220, 38, 38, .35); }
+.cfm-warning .cfm-icon { background: #fef3c7; color: #d97706; --ring: rgba(217, 119, 6, .35); }
+.cfm-info .cfm-icon { background: var(--light-blue); color: var(--navy); --ring: rgba(9, 38, 71, .25); }
+.cfm-success .cfm-icon { background: #d1fae5; color: #059669; --ring: rgba(5, 150, 105, .3); }
+@keyframes cfm-ring { from { box-shadow: 0 0 0 0 var(--ring); } to { box-shadow: 0 0 0 18px transparent; } }
+
+.cfm h3 { margin: 0 0 6px; font-size: 20px; color: var(--navy); font-family: var(--serif); }
+.cfm p { margin: 0 auto; max-width: 360px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+
+.cfm-details { margin: 16px 0 2px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: #f8fafc; text-align: left; }
+.cfm-item { display: flex; align-items: center; gap: 12px; }
+.cfm-item img { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; }
+.cfm-item b { display: block; color: var(--navy); font-size: 15px; }
+.cfm-item small { color: var(--muted); font-size: 12.5px; }
+.cfm-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cfm-facts span { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--navy); }
+.cfm-facts span.bad { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.cfm-facts span.good { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+
+.cfm-actions { display: flex; justify-content: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.cfm-actions .btn { min-width: 120px; justify-content: center; }
+.cfm-actions .cfm-extra { margin-right: auto; }
+.cfm-hint { margin-top: 12px; font-size: 11.5px; color: #94a3b8; }
+.cfm-hint kbd { font-family: inherit; font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid #cbd5e1; background: #f8fafc; color: var(--navy); }
+.spin { animation: cfm-spin .8s linear infinite; }
+@keyframes cfm-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .cfm { padding: 26px 18px 16px; border-radius: 18px; }
+  .cfm-actions .btn { flex: 1 1 0; min-width: 0; }
+  .cfm-actions .cfm-extra { flex-basis: 100%; margin: 0; order: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfm-backdrop, .cfm, .cfm-icon { animation: none !important; }
+}

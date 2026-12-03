@@ -1,0 +1,74 @@
+/* ---------- Website opening animation (components/Splash.jsx) ---------- */
+html.splash-lock, html.splash-lock body { overflow: hidden; }
+
+.splash {
+  position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 42%, #14365f 0%, #0b2546 45%, #061a33 100%);
+  cursor: pointer; overflow: hidden;
+}
+.splash.leave { animation: splash-out .65s cubic-bezier(.7, 0, .3, 1) forwards; }
+@keyframes splash-out { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+
+/* soft golden light behind the logo */
+.splash-glow { position: absolute; width: 720px; height: 720px; max-width: 160vw; max-height: 160vw; border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, .28) 0%, rgba(212, 175, 55, .08) 38%, transparent 65%);
+  animation: splash-glow 2.6s ease-out both; }
+@keyframes splash-glow { from { opacity: 0; transform: scale(.4); } 60% { opacity: 1; } to { transform: scale(1); } }
+
+.splash-center { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px; }
+
+/* white medallion with the logo, gold ring drawn around it */
+.splash-medal { position: relative; width: 168px; height: 168px; margin-bottom: 26px; }
+.splash-disc { position: absolute; inset: 14px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(212, 175, 55, .35);
+  animation: splash-pop .9s cubic-bezier(.2, 1.4, .4, 1) .15s both; }
+.splash-disc img { width: 70%; height: 70%; object-fit: contain; animation: splash-logo .9s ease-out .35s both; }
+@keyframes splash-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes splash-logo { from { opacity: 0; transform: scale(.7) rotate(-8deg); } }
+
+.splash-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.splash-ring circle { fill: none; stroke: url(#splashGold); stroke-width: 3.5; stroke-linecap: round;
+  stroke-dasharray: 591; stroke-dashoffset: 591; filter: drop-shadow(0 0 6px rgba(212, 175, 55, .8));
+  animation: splash-draw 1.3s cubic-bezier(.6, 0, .2, 1) .45s forwards; }
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+
+/* the bright spark travels with the head of the ring */
+.splash-spark { position: absolute; inset: 0; animation: splash-orbit 1.3s cubic-bezier(.6, 0, .2, 1) .45s both; }
+.splash-spark::before { content: ''; position: absolute; top: 3px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 10px 4px #ffe08a, 0 0 24px 8px rgba(212, 175, 55, .6); }
+@keyframes splash-orbit { from { transform: rotate(0); opacity: 1; } 92% { opacity: 1; } to { transform: rotate(360deg); opacity: 0; } }
+
+/* hotel name: letters rise one by one, then a light sweeps across */
+.splash-name { margin: 0; font-family: var(--serif, 'Playfair Display', serif); font-weight: 700; font-size: clamp(38px, 7vw, 64px);
+  letter-spacing: .02em; line-height: 1.1; white-space: nowrap; }
+.splash-name span { display: inline-block; opacity: 0; transform: translateY(26px);
+  background: linear-gradient(100deg, #b8902a 0%, #f7e08b 30%, #fffbe8 50%, #f7e08b 70%, #b8902a 100%) 0 0 / 260% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: splash-letter .6s cubic-bezier(.2, .9, .3, 1.2) forwards, splash-sheen 1.6s ease-in-out 2s forwards; }
+@keyframes splash-letter { to { opacity: 1; transform: none; } }
+@keyframes splash-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+.splash-tag { display: flex; align-items: center; gap: 14px; margin-top: 14px; color: #f3e3c0;
+  font-size: clamp(11px, 2.4vw, 14px); font-weight: 600; letter-spacing: .38em; text-transform: uppercase; }
+.splash-tag span { opacity: 0; animation: splash-fade .7s ease-out 1.75s forwards; padding-left: .38em; }
+.splash-tag i { display: block; height: 1px; width: 0; background: linear-gradient(90deg, transparent, #D4AF37);
+  animation: splash-line .8s ease-out 1.6s forwards; }
+.splash-tag i:last-child { background: linear-gradient(270deg, transparent, #D4AF37); }
+@keyframes splash-fade { from { opacity: 0; letter-spacing: .6em; } to { opacity: 1; } }
+@keyframes splash-line { to { width: 56px; } }
+
+@media (max-width: 480px) {
+  .splash-medal { width: 132px; height: 132px; margin-bottom: 20px; }
+  .splash-tag { gap: 10px; letter-spacing: .28em; }
+  @keyframes splash-line { to { width: 32px; } }
+}
+
+/* people who prefer less motion get a calm fade only */
+@media (prefers-reduced-motion: reduce) {
+  .splash *, .splash *::before { animation: none !important; }
+  .splash-name span, .splash-tag span { opacity: 1; transform: none; }
+  .splash-ring circle { stroke-dashoffset: 0; }
+  .splash-tag i { width: 40px; }
+  .splash-spark { display: none; }
+  .splash.leave { animation: splash-out .4s ease forwards !important; }
+}
