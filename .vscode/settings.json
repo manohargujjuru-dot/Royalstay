@@ -1,0 +1,27 @@
+{
+  // Show every file in normal colours (no grey "ignored" files, no git dots or letters).
+  "git.decorations.enabled": false,
+  "explorer.decorations.colors": false,
+  "explorer.decorations.badges": false,
+
+  // Hide clutter and private data from the file tree. Nothing is deleted:
+  // remove a line (or set it to false) to show that item again.
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "backend/.venv": true,
+    "frontend/node_modules": true,
+    "frontend/dist": true,
+    "logs": true,
+    "_backup": true,
+    "database/uploads": true,
+    "database/*.db*": true,
+    "backend/.env": true,
+    ".git": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "backend/.venv": true,
+    "_backup": true
+  }
+}

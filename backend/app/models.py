@@ -100,6 +100,8 @@ class Service(Base):
     image: Mapped[str] = mapped_column(String(500), default="")
     category: Mapped[str] = mapped_column(String(40), default="")
     available: Mapped[bool] = mapped_column(Boolean, default=True)
+    # how many a booking may order (see services/engine.QTY_RULES): items | per_person | once | per_day | per_person_night | per_night
+    qty_rule: Mapped[str] = mapped_column(String(20), default="items", server_default="items")
 
 
 class Coupon(Base):

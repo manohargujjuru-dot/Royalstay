@@ -1,0 +1,13 @@
+# Royal Stay - public pages may be indexed; staff portal and guest accounts may not.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /account
+Disallow: /book
+Disallow: /booking/
+Disallow: /login
+Disallow: /register
+Disallow: /verify
+Disallow: /forgot-password
+Disallow: /staff/
+Disallow: /api/

@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import useDismiss from '../utils/useDismiss';
 import { initials } from '../utils/helpers';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Phone, Mail, MapPin, Menu, X, User, LogOut, LayoutDashboard, UserRound, CalendarPlus, Clock, ArrowRight, ArrowUp, ShieldCheck, MessageCircle, CreditCard } from 'lucide-react';
@@ -23,11 +24,12 @@ export default function PublicLayout() {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
   useEffect(() => setMenu(false), [loc.pathname]);
-  useEffect(() => {
-    const away = (e) => menuRef.current && !menuRef.current.contains(e.target) && setMenu(false);
-    document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
-  }, []); // home page: transparent navbar over the hero image
+  useDismiss(menu, () => setMenu(false), [menuRef]);
+  // phone / tablet menu: closes on a tap outside, on scroll, on Esc and when a link is tapped
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+  useDismiss(open, () => setOpen(false), [navRef, toggleRef]);
+  // home page: transparent navbar over the hero image
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
   // Inner pages: white navbar at the top, royal blue once the page is scrolled.
   // Two thresholds stop it flickering when the scroll rests near the top.
@@ -58,8 +60,8 @@ export default function PublicLayout() {
       <header className={`navbar ${isHome ? 'overlay' : scrolled ? 'scrolled' : ''}`}>
         <div className="container inner">
           <Logo />
-          <nav className={`nav-links ${open ? 'open' : ''}`}>
-            {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
+          <nav ref={navRef} className={`nav-links ${open ? 'open' : ''}`}>
+            {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>)}
           </nav>
           <div className="row gap-8">
             {user ? (
@@ -71,8 +73,8 @@ export default function PublicLayout() {
                       <span className="nav-avatar signed">{initials(user.name)}</span>
                       <div style={{ minWidth: 0 }}><b>{user.name}</b><div className="xs muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</div></div>
                     </div>
-                    <button onClick={() => nav(isStaff ? HOME_BY_ROLE[user.role] : '/account')}>{isStaff ? <LayoutDashboard size={16} /> : <User size={16} />} {isStaff ? 'Dashboard' : 'My Bookings'}</button>
-                    {!isStaff && <button onClick={() => nav('/book')}><CalendarPlus size={16} /> New Booking</button>}
+                    <button onClick={() => { setMenu(false); nav(isStaff ? HOME_BY_ROLE[user.role] : '/account'); }}>{isStaff ? <LayoutDashboard size={16} /> : <User size={16} />} {isStaff ? 'Dashboard' : 'My Bookings'}</button>
+                    {!isStaff && <button onClick={() => { setMenu(false); nav('/book'); }}><CalendarPlus size={16} /> New Booking</button>}
                     <button className="danger" onClick={() => { logout(); nav('/'); }}><LogOut size={16} /> Logout</button>
                   </div>
                 )}
@@ -81,7 +83,7 @@ export default function PublicLayout() {
               <Link to="/login" className="nav-avatar" title="Login / Register" aria-label="Login"><UserRound size={20} /></Link>
             )}
             <Link to="/book" className="btn btn-gold btn-sm nav-book">Book Now</Link>
-            <button className="btn btn-ghost btn-icon nav-toggle" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
+            <button ref={toggleRef} className="btn btn-ghost btn-icon nav-toggle" onClick={() => setOpen(!open)} aria-label={open ? 'Close menu' : 'Menu'} aria-expanded={open}>{open ? <X /> : <Menu />}</button>
           </div>
         </div>
       </header>

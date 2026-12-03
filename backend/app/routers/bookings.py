@@ -125,6 +125,7 @@ def add_addon(code: str, body: AddonIn, user: User = Depends(get_current_user), 
         raise HTTPException(400, "Pick a date within your stay")
     if body.date < date.today():
         raise HTTPException(400, "Pick today or a later date")
+    engine.check_service_qty(svc, [(body.option, body.qty)], b.adults + b.children, engine.nights(b.check_in, b.check_out), engine.service_ordered(db, b, svc))
     charge = engine.unit_price(svc, b.category, body.option) * body.qty
     r = ServiceRequest(booking_id=b.id, service_id=svc.id, schedule=f"{body.date.isoformat()} {body.time}".strip(),
                        details=engine.line_details(svc, body.option, body.qty), charge=charge, extra=True, status="Pending")

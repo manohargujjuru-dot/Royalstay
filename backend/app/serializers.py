@@ -40,7 +40,7 @@ def room(r: m.Room) -> dict:
 
 
 def service(s: m.Service) -> dict:
-    return {"id": s.id, "name": s.name, "desc": s.description, "price": s.price, "options": s.options or [], "unit": s.unit, "image": s.image, "available": s.available, "category": s.category}
+    return {"id": s.id, "name": s.name, "desc": s.description, "price": s.price, "options": s.options or [], "unit": s.unit, "image": s.image, "available": s.available, "category": s.category, "qtyRule": s.qty_rule or "items"}
 
 
 def coupon(c: m.Coupon) -> dict:

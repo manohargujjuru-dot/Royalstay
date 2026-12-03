@@ -12,7 +12,7 @@
 
 /* ---------- Sliding facility strip ---------- */
 .marquee { overflow: hidden; background: var(--navy); color: #fff; border-block: 2px solid var(--gold); }
-.marquee-track { display: flex; width: max-content; animation: marquee 35s linear infinite; }
+.marquee-track { display: flex; width: max-content; animation: marquee 35s linear infinite; will-change: transform; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .marquee ul { display: flex; margin: 0; padding: 0; list-style: none; }
 .marquee li { display: flex; align-items: center; gap: 10px; padding: 14px 34px; white-space: nowrap; font-weight: 600; }
@@ -143,10 +143,10 @@
 .promo-sound.on { background: var(--gold); color: var(--navy-900); border-color: var(--gold); animation: none; }
 @keyframes promo-nudge { 0%, 100% { transform: none; } 45% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(212, 175, 55, .35); } }
 .promo-sound .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
-.promo-sound .eq b { width: 3px; background: currentColor; border-radius: 2px; animation: promo-eq .9s ease-in-out infinite; }
+.promo-sound .eq b { width: 3px; height: 14px; background: currentColor; border-radius: 2px; transform-origin: bottom; animation: promo-eq .9s ease-in-out infinite; }
 .promo-sound .eq b:nth-child(2) { animation-delay: -.3s; }
 .promo-sound .eq b:nth-child(3) { animation-delay: -.6s; }
-@keyframes promo-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+@keyframes promo-eq { 0%, 100% { transform: scaleY(.29); } 50% { transform: scaleY(1); } }
 @media (max-width: 480px) { .promo-sound span { display: none; } .promo-sound { padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .promo-sound, .promo-sound .eq b { animation: none; } }
 

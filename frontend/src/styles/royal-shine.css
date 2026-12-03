@@ -6,7 +6,8 @@
   --gold-grad: linear-gradient(135deg, #b8952a 0%, #D4AF37 40%, #ecd27e 60%, #D4AF37 80%, #b8952a 100%);
 }
 @keyframes shimmerBg { 0% { background-position: 200% 50%; } 100% { background-position: -200% 50%; } }
-@keyframes sheen { 0% { left: -80%; } 30%, 100% { left: 140%; } }
+/* moved with transform (not left) so it never forces the page to re-layout: -200%..350% of its 40% width = -80%..140% of the button */
+@keyframes sheen { 0% { transform: translateX(-200%) skewX(-20deg); } 30%, 100% { transform: translateX(350%) skewX(-20deg); } }
 
 /* ---- Soft shimmering gold text ---- */
 .gold-text, .brand-name, .sidebar .sb-brand .t, .stat-strip .num {
@@ -14,8 +15,10 @@
   background-size: 200% auto;
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent;
-  animation: shimmerBg 10s linear infinite;
+  background-position: 30% 50%;
 }
+/* Speed (INP): moving gold repaints the text every frame, so only the hero heading shimmers; the rest stay still */
+.hero .gold-text { animation: shimmerBg 10s linear infinite; }
 .brand-name span, .sidebar .sb-brand .t span { color: inherit; -webkit-text-fill-color: transparent; }
 .hero h1 em.gold-text, .auth-art h2 em.gold-text { padding-right: 6px; }
 
@@ -82,10 +85,13 @@
 }
 .btn-gold:hover:not(:disabled) { background-position: 100% 0; box-shadow: 0 4px 14px rgba(212, 175, 55, .35); }
 .btn-gold::after {
-  content: ''; position: absolute; top: 0; left: -80%; width: 40%; height: 100%;
+  content: ''; position: absolute; top: 0; left: 0; width: 40%; height: 100%; will-change: transform;
   background: linear-gradient(110deg, transparent, rgba(255, 255, 255, .35), transparent);
-  transform: skewX(-20deg); animation: sheen 6s ease-in-out infinite; pointer-events: none;
+  transform: translateX(-200%) skewX(-20deg); pointer-events: none;
 }
+/* the shine sweeps on the hero button, and on any gold button when hovered or focused */
+.hero .btn-gold::after, .btn-gold:hover::after, .btn-gold:focus-visible::after { animation: sheen 6s ease-in-out infinite; }
+.btn-gold:hover::after, .btn-gold:focus-visible::after { animation-duration: 1.6s; animation-iteration-count: 1; }
 .btn-outline-gold:hover { background: var(--gold-grad); border-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

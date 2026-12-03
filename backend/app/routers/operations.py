@@ -136,10 +136,12 @@ def create_request(body: ServiceRequestIn, user: User = Depends(require_roles(*S
     svc = db.get(Service, body.service_id)
     if not svc:
         raise HTTPException(404, "Service not found")
+    if svc.options and body.option and not engine.rate_for(svc, body.option):
+        raise HTTPException(400, f"'{body.option}' is not on the {svc.name} rate list")
+    engine.check_service_qty(svc, [(body.option or "", body.qty)], b.adults + b.children, engine.nights(b.check_in, b.check_out), engine.service_ordered(db, b, svc))
     assignee = _staff(db, body.assigned_to, ("service",)) if body.assigned_to else None
-    details = body.details
-    if body.option:  # priced from the rate list
-        details = " · ".join(x for x in (engine.line_details(svc, body.option, body.qty), body.details) if x and x != "—")
+    # the quantity is always written first ("Half day × 2", "Qty 2"), so later limit checks can count it
+    details = " · ".join(x for x in (engine.line_details(svc, body.option or "", body.qty), body.details) if x and x != "—")
     charge = body.charge
     if body.option or charge is None:
         charge = engine.unit_price(svc, db.get(RoomCategory, b.category_id), body.option) * body.qty

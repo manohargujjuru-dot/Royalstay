@@ -75,14 +75,14 @@ export const ROOMS = Object.entries(roomPlan).flatMap(([cat, nos]) =>
 );
 
 export const SERVICES = [
-  { id: 'spa', name: 'Spa & Wellness', desc: 'Signature 60-minute Ayurvedic massage & aromatherapy session.', price: 2499, unit: 'per person', image: IMG.spa, available: true, category: 'Wellness' },
-  { id: 'cab', options: DEFAULT_RATES.cab, name: 'Cab / Taxi', desc: 'Chauffeur-driven sedan. The fare depends on the distance you travel.', price: 2200, unit: 'per day', image: IMG.cab, available: true, category: 'Transport' },
-  { id: 'airport', name: 'Airport Pickup & Drop', desc: 'Luxury sedan transfer to/from Rajiv Gandhi International Airport.', price: 1499, unit: 'per trip', image: IMG.airport, available: true, category: 'Transport' },
-  { id: 'guide', name: 'Tourist Guide', desc: 'Certified city guide for heritage walks — Charminar, Golconda & more.', price: 1800, unit: 'per day', image: IMG.guide, available: true, category: 'Experiences' },
-  { id: 'food', name: 'Restaurant & Food Package', desc: 'Breakfast, lunch & dinner buffet at The Royal Table.', price: 1999, unit: 'per person / day', image: IMG.restaurant, available: true, category: 'Dining' },
-  { id: 'laundry', options: DEFAULT_RATES.laundry, name: 'Laundry', desc: 'Same-day wash, dry-clean & press service.', price: 499, unit: 'per bag', image: IMG.laundry, available: true, category: 'Housekeeping' },
-  { id: 'extrabed', name: 'Extra Bed', desc: 'Rollaway bed with fresh linen and pillows.', price: 1000, unit: 'per night', image: IMG.bed, available: true, category: 'Room' },
-  { id: 'candle', name: 'Candlelight Dinner', desc: 'Private poolside dinner for two with a curated 5-course menu.', price: 5999, unit: 'per couple', image: IMG.dining, available: false, category: 'Dining' },
+  { id: 'spa', qtyRule: 'per_person', name: 'Spa & Wellness', desc: 'Signature 60-minute Ayurvedic massage & aromatherapy session.', price: 2499, unit: 'per person', image: IMG.spa, available: true, category: 'Wellness' },
+  { id: 'cab', qtyRule: 'items', options: DEFAULT_RATES.cab, name: 'Cab / Taxi', desc: 'Chauffeur-driven sedan. The fare depends on the distance you travel.', price: 2200, unit: 'per day', image: IMG.cab, available: true, category: 'Transport' },
+  { id: 'airport', qtyRule: 'once', options: DEFAULT_RATES.airport, name: 'Airport Pickup & Drop', desc: 'Luxury sedan transfer to/from Rajiv Gandhi International Airport.', price: 1499, unit: 'per trip', image: IMG.airport, available: true, category: 'Transport' },
+  { id: 'guide', qtyRule: 'per_day', options: DEFAULT_RATES.guide, name: 'Tourist Guide', desc: 'Certified city guide for heritage walks — Charminar, Golconda & more.', price: 1800, unit: 'per day', image: IMG.guide, available: true, category: 'Experiences' },
+  { id: 'food', qtyRule: 'per_person_night', options: DEFAULT_RATES.food, name: 'Restaurant & Food Package', desc: 'Breakfast, lunch & dinner buffet at The Royal Table.', price: 1999, unit: 'per person / day', image: IMG.restaurant, available: true, category: 'Dining' },
+  { id: 'laundry', qtyRule: 'items', options: DEFAULT_RATES.laundry, name: 'Laundry', desc: 'Same-day wash, dry-clean & press service.', price: 499, unit: 'per bag', image: IMG.laundry, available: true, category: 'Housekeeping' },
+  { id: 'extrabed', qtyRule: 'per_night', name: 'Extra Bed', desc: 'Rollaway bed with fresh linen and pillows.', price: 1000, unit: 'per night', image: IMG.bed, available: true, category: 'Room' },
+  { id: 'candle', qtyRule: 'per_day', name: 'Candlelight Dinner', desc: 'Private poolside dinner for two with a curated 5-course menu.', price: 5999, unit: 'per couple', image: IMG.dining, available: false, category: 'Dining' },
 ];
 
 export const FACILITIES = [

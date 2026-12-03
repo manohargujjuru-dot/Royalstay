@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import useDismiss from '../utils/useDismiss';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { Menu, Bell, LogOut, ExternalLink, RotateCcw, PanelLeftClose } from 'lucide-react';
 import { Icon, LogoMark } from '../components/ui';
@@ -9,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/HotelStore';
 import { navFor } from '../auth/rbac';
 import { ROLES } from '../data/mock';
-import { initials, TODAY_LABEL } from '../utils/helpers';
+import { fmtDateTime, initials, TODAY_LABEL } from '../utils/helpers';
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
@@ -27,6 +28,10 @@ export default function DashboardLayout() {
   const nav = useNavigate();
   const loc = useLocation();
   useEffect(() => { setOpen(false); setBell(false); }, [loc.pathname]);
+  // phone / tablet sidebar: closes on a tap outside, on page scroll, on Esc and when a link is tapped
+  const sideRef = useRef(null);
+  const menuBtnRef = useRef(null);
+  useDismiss(open, () => setOpen(false), [sideRef, menuBtnRef]);
   // the notifications panel closes on a click anywhere else, or on Esc
   const bellRef = useRef(null);
   useEffect(() => {
@@ -50,7 +55,7 @@ export default function DashboardLayout() {
 
   return (
     <div className={`dash ${closed ? 'menu-closed' : ''}`}>
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <aside ref={sideRef} className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sb-brand">
           <LogoMark size="sm" />
           <div>
@@ -61,9 +66,9 @@ export default function DashboardLayout() {
         </div>
         <nav>
           {items.filter((n) => n.path).map((n) => (
-            <NavLink key={n.path} to={n.path} className="sb-link"><Icon name={n.icon} size={18} /> {n.label}</NavLink>
+            <NavLink key={n.path} to={n.path} className="sb-link" onClick={() => setOpen(false)}><Icon name={n.icon} size={18} /> {n.label}</NavLink>
           ))}
-          <Link to="/" className="sb-link"><ExternalLink size={18} /> View Customer Site</Link>
+          <Link to="/" className="sb-link" onClick={() => setOpen(false)}><ExternalLink size={18} /> View Customer Site</Link>
         </nav>
         <div className="sb-user">
           <div className="avatar">{initials(user.name)}</div>
@@ -80,7 +85,7 @@ export default function DashboardLayout() {
       <div className="dash-main">
         <header className="dash-top">
           <div className="row" style={{ flex: 1 }}>
-            <button className="btn btn-ghost btn-icon menu-btn" title="Open menu" aria-label="Open menu" onClick={() => showMenu(true)}><Menu /></button>
+            <button ref={menuBtnRef} className="btn btn-ghost btn-icon menu-btn" title="Open menu" aria-label="Open menu" onClick={() => showMenu(true)}><Menu /></button>
             {canSearch && (
               <form onSubmit={search} className="dash-search hide-sm">
                 <SuggestInput placeholder="Search Booking ID, guest name or mobile…" value={q} onChange={setQ} items={bookingSuggestions(bookings)}
@@ -104,7 +109,7 @@ export default function DashboardLayout() {
                     {notifLog.slice(0, 6).map((n) => (
                       <div key={n.id} className="list-item small">
                         <div className="avatar sm navy">{initials(n.to)}</div>
-                        <div style={{ flex: 1 }}><b>{n.event}</b><div className="muted xs">{n.to} · {n.channel} · {n.time}</div></div>
+                        <div style={{ flex: 1 }}><b>{n.event}</b><div className="muted xs">{n.to} · {n.channel} · {fmtDateTime(n.time)}</div></div>
                       </div>
                     ))}
                   </div>

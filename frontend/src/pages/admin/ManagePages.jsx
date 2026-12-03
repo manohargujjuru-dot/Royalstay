@@ -10,6 +10,7 @@ import { ROLES, IMG } from '../../data/mock';
 import { PERMISSIONS } from '../../auth/rbac';
 import { inr, initials, fmtDateTime, TODAY } from '../../utils/helpers';
 import { defaultServicePhoto } from '../../utils/roomPhotos';
+import { QTY_RULES, ruleOf } from '../../utils/serviceRules';
 import { wholeNumber, rangeError, textError, titleError, fullNameError, emailError, optionalPhoneError, digits, letters, firstErrors } from '../../utils/validate';
 
 /* ======================= Services catalogue ======================= */
@@ -43,7 +44,7 @@ export function ServicesAdmin() {
   return (
     <>
       <PageHead title="Services Catalogue" sub="Add-on services customers can select while booking. Pricing & availability update the website instantly.">
-        <button className="btn btn-gold" onClick={() => setEdit({ id: '', name: '', desc: '', price: '', unit: 'per person', category: 'Wellness', available: true, image: '' })}><Plus size={16} /> Add Service</button>
+        <button className="btn btn-gold" onClick={() => setEdit({ id: '', name: '', desc: '', price: '', unit: 'per person', category: 'Wellness', available: true, image: '', qtyRule: 'items' })}><Plus size={16} /> Add Service</button>
       </PageHead>
       <div className="card">
         <div className="table-wrap">
@@ -56,7 +57,7 @@ export function ServicesAdmin() {
                   <tr key={s.id}>
                     <td><div className="row"><div style={{ width: 52, height: 40, borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}><Img src={s.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div><div><b>{s.name}</b><div className="xs muted" style={{ maxWidth: 320 }}>{s.desc}</div></div></div></td>
                     <td><Badge tone="b-blue" plain>{s.category}</Badge></td>
-                    <td><b>{inr(s.price)}</b><div className="xs muted">{s.options?.length ? `${s.options.length} rates` : s.unit}</div></td>
+                    <td><b>{inr(s.price)}</b><div className="xs muted">{s.options?.length ? `${s.options.length} rates` : s.unit}</div><div className="xs gold bold">{QTY_RULES[ruleOf(s)].label}</div></td>
                     <td>{reqs.length}</td>
                     <td>{inr(reqs.reduce((a, r) => a + r.charge, 0))}</td>
                     <td><Toggle on={s.available} onClick={() => { act('UPSERT_SERVICE', { ...s, available: !s.available }, user.name); toast(`${s.name} ${s.available ? 'disabled' : 'enabled'}`); }} /></td>
@@ -75,6 +76,7 @@ export function ServicesAdmin() {
             <Field label="Description" className="full" error={err.desc} hint={`${(edit.desc || '').length}/500`}><textarea className={`textarea ${err.desc ? 'invalid' : ''}`} maxLength={500} value={edit.desc} onChange={(e) => setS('desc', e.target.value)} /></Field>
             <Field label="Price (₹) *" error={err.price}><input className={`input ${err.price ? 'invalid' : ''}`} inputMode="numeric" value={edit.price} onChange={(e) => setS('price', wholeNumber(e.target.value, 6))} /></Field>
             <Field label="Pricing Unit"><select className="select" value={edit.unit} onChange={(e) => setEdit({ ...edit, unit: e.target.value })}>{['per person', 'per trip', 'per day', 'per night', 'per bag', 'per couple', 'per person / day'].map((u) => <option key={u}>{u}</option>)}</select></Field>
+            <Field label="How guests choose" className="full" hint={QTY_RULES[ruleOf(edit)].help}><select className="select" value={ruleOf(edit)} onChange={(e) => setEdit({ ...edit, qtyRule: e.target.value })}>{Object.entries(QTY_RULES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select></Field>
             <Field label="Category"><select className="select" value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>{['Wellness', 'Transport', 'Experiences', 'Dining', 'Housekeeping', 'Room'].map((u) => <option key={u}>{u}</option>)}</select></Field>
             <Field label="Rate list (optional)" error={err.rates} hint="One per line: Name | price. Add | per km for distance fares. Leave empty for a single price." className="full"><textarea className={`textarea ${err.rates ? 'invalid' : ''}`} rows={7} value={edit.rates ?? ''} onChange={(e) => setS('rates', e.target.value)} placeholder={'Up to 10 km | 280\nOther distance | 25 | per km'} /></Field>
             <Field label="Availability"><label className="check mt-8"><input type="checkbox" checked={edit.available} onChange={(e) => setEdit({ ...edit, available: e.target.checked })} /> Available for booking</label></Field>
@@ -194,6 +196,17 @@ export function NotificationsAdmin() {
   const off = live ? [['email', 'Email'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp']].filter(([k]) => !live[k]).map(([, n]) => n) : [];
   const [m, setM] = useState({ to: 'All in-house guests', channel: 'WhatsApp', msg: '' });
   const [mErr, setMErr] = useState('');
+  const { refresh } = useStore();
+  // tell the truth about who got it: nobody, when no guest matches (e.g. nobody is in-house today)
+  const sendUpdate = async () => {
+    if (!API_MODE) { act('SEND_NOTIF', { to: m.to, event: 'Hotel Update', channel: m.channel, msg: m.msg }); toast('Update sent'); setCompose(false); setM({ ...m, msg: '' }); return; }
+    try {
+      const { sent } = await api.post('/notifications/broadcast', { to: m.to, channel: m.channel, msg: m.msg });
+      if (!sent) { toast(`Nobody to send to: there are no ${m.to.toLowerCase().replace('all ', '')} right now.`, 'error'); return; }
+      toast(`Update sent to ${sent} ${m.to === 'All staff' ? 'staff member' : 'guest'}${sent === 1 ? '' : 's'} by ${m.channel}${off.includes(m.channel) ? ' (demo — channel not connected)' : ''}`);
+      setCompose(false); setM({ ...m, msg: '' }); refresh?.();
+    } catch (e) { toast(e.message, 'error'); }
+  };
   return (
     <>
       <PageHead title="Notification Management" sub="Automated Email, SMS & WhatsApp notifications to customers and staff.">
@@ -231,15 +244,18 @@ export function NotificationsAdmin() {
               ))}</tbody>
             </table>
           ) : (
-            <table className="table">
-              <thead><tr><th>Recipient</th><th>Event</th><th>Channel</th><th>Time</th><th>Status</th></tr></thead>
-              <tbody>{logRows.map((n) => <tr key={n.id}><td><b>{n.to}</b></td><td>{n.event}</td><td>{n.channel}</td><td className="small muted">{fmtDateTime(n.time)}</td><td><Badge>{n.status}</Badge></td></tr>)}</tbody>
-            </table>
+            <>
+              <table className="table notif-log">
+                <thead><tr><th>Recipient</th><th>Event</th><th>Channel</th><th>Time</th><th>Status</th></tr></thead>
+                <tbody>{logRows.map((n) => <tr key={n.id}><td className="nl-to"><b>{n.to}</b></td><td className="nl-ev">{n.event}</td><td className="nl-ch">{n.channel}</td><td className="nl-time small muted">{fmtDateTime(n.time)}</td><td className="nl-st"><Badge>{n.status}</Badge></td></tr>)}</tbody>
+              </table>
+              {!notifLog.length && <div className="empty small">No notifications yet</div>}
+            </>
           )}
         </div>
         {tab === 'log' && logPager}
       </div>
-      <Modal open={compose} onClose={() => setCompose(false)} title="Send Important Hotel Update" footer={<><button className="btn btn-light" onClick={() => setCompose(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { const bad = textError(m.msg, { min: 10, max: 1000, what: 'Message' }); setMErr(bad); if (bad) return; act('SEND_NOTIF', { to: m.to, event: 'Hotel Update', channel: m.channel, msg: m.msg }); toast('Update sent'); setCompose(false); setM({ ...m, msg: '' }); }}><Send size={15} /> Send</button></>}>
+      <Modal open={compose} onClose={() => setCompose(false)} title="Send Important Hotel Update" footer={<><button className="btn btn-light" onClick={() => setCompose(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { const bad = textError(m.msg, { min: 10, max: 1000, what: 'Message' }); setMErr(bad); if (bad) return; sendUpdate(); }}><Send size={15} /> Send</button></>}>
         <div className="col gap-16">
           <Field label="Recipients"><select className="select" value={m.to} onChange={(e) => setM({ ...m, to: e.target.value })}>{['All in-house guests', 'Arrivals today', 'All upcoming bookings', 'All staff'].map((x) => <option key={x}>{x}</option>)}</select></Field>
           <Field label="Channel"><select className="select" value={m.channel} onChange={(e) => setM({ ...m, channel: e.target.value })}>{['WhatsApp', 'Email', 'SMS'].map((x) => <option key={x}>{x}</option>)}</select></Field>

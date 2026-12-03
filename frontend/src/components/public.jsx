@@ -7,7 +7,7 @@ import { Img, Badge, Modal, LogoLoader, BackButton } from './ui';
 import { useStore } from '../context/HotelStore';
 import { useAuth } from '../context/AuthContext';
 import DateRangePicker from './DateRangePicker';
-import { inr, TODAY, addDays } from '../utils/helpers';
+import { inr, TODAY, addDays, guestLimits } from '../utils/helpers';
 
 export const PageHero = ({ title, sub, image, crumb }) => (
   <section className="page-hero" style={{ backgroundImage: `url(${image})` }}>
@@ -34,7 +34,8 @@ export function SearchBox({ initial = {}, compact }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
-  const { refresh } = useStore();
+  const { refresh, categories } = useStore();
+  const max = guestLimits(categories);
   const { isStaff } = useAuth();
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -58,8 +59,8 @@ export function SearchBox({ initial = {}, compact }) {
     <form className="search-box" onSubmit={go} style={compact ? { boxShadow: 'var(--shadow)' } : undefined}>
       <div className="field"><label>Check-in</label><input type="date" className="input" min={TODAY} value={f.in} onChange={set('in')} /></div>
       <div className="field"><label>Check-out</label><input type="date" className="input" min={addDays(f.in, 1)} value={f.out} onChange={set('out')} /></div>
-      <div className="field"><label>Adults</label><select className="select" value={f.adults} onChange={set('adults')}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></div>
-      <div className="field"><label>Children</label><select className="select" value={f.children} onChange={set('children')}>{[0, 1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></div>
+      <div className="field"><label>Adults</label><select className="select" value={f.adults} onChange={set('adults')}>{Array.from({ length: max.adults }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}</select></div>
+      <div className="field"><label>Children</label><select className="select" value={f.children} onChange={set('children')}>{Array.from({ length: max.children + 1 }, (_, i) => i).map((n) => <option key={n}>{n}</option>)}</select></div>
       <button className="btn btn-primary btn-lg" disabled={busy}><Search size={17} /> Check Availability</button>
       {busy && <LogoLoader text="Checking availability…" />}
       {err && <div className="err" style={{ gridColumn: '1/-1' }}>{err}</div>}
@@ -87,6 +88,7 @@ function GlassDate({ label, value, active, onOpen }) {
 
 export function HeroSearch() {
   const nav = useNavigate();
+  const max = guestLimits(useStore().categories);
   const [f, setF] = useState({ in: TODAY, out: addDays(TODAY, 1), adults: 2, children: 0 });
   const [open, setOpen] = useState(false);
   const [cal, setCal] = useState(null); // 'in' | 'out' | null — which date the calendar is choosing
@@ -126,8 +128,9 @@ export function HeroSearch() {
         <ChevronDown size={18} className="g-chev" />
         {open && (
           <div className="g-pop" onClick={(e) => e.stopPropagation()}>
-            {counter('adults', 'Adults', 'Age 12+', 1, 6)}
-            {counter('children', 'Children', 'Below 12', 0, 4)}
+            {counter('adults', 'Adults', 'Age 12+', 1, max.adults)}
+            {counter('children', 'Children', 'Below 12', 0, max.children)}
+            <div className="xs muted mt-8">Up to {max.adults} adults + {max.children} children per room. Larger group? Book each room separately or call us.</div>
             <button type="button" className="btn btn-primary btn-sm w-full mt-8" onClick={() => setOpen(false)}>Done</button>
           </div>
         )}

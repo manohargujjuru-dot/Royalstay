@@ -108,6 +108,20 @@ DEFAULT_PANOS = {"standard": "/panos/standard-room.jpg", "deluxe": "/panos/delux
 
 DEFAULT_RATES = {"cab": [{"label": "Up to 5 km", "price": 150}, {"label": "Up to 10 km", "price": 280}, {"label": "Up to 20 km", "price": 500}, {"label": "Up to 40 km", "price": 900}, {"label": "Full day, up to 80 km", "price": 2200}, {"label": "Other distance", "price": 25, "perKm": True}], "laundry": [{"label": "Shirt / T-shirt: wash & iron", "price": 60}, {"label": "Trousers / jeans: wash & iron", "price": 80}, {"label": "Saree: wash & iron", "price": 150}, {"label": "Suit (2 piece): dry clean", "price": 350}, {"label": "Jacket / dress: dry clean", "price": 220}, {"label": "Ironing only (per piece)", "price": 30}]}
 
+# How much of each add-on one booking can order (like hotel booking sites):
+#   per_person: up to the number of guests (spa)     once: each option at most once (airport pickup / drop)
+#   per_day: one package for up to the stay's days (guide, candlelight dinner)
+#   per_person_night: one meal plan for every guest for every night (food)    per_night: one per night (extra bed)
+#   items: any number of each item or distance (laundry, cab)
+QTY_RULES = {"spa": "per_person", "airport": "once", "guide": "per_day", "food": "per_person_night",
+             "extrabed": "per_night", "candle": "per_day", "cab": "items", "laundry": "items"}
+PACKAGES = {
+    "airport": [{"label": "Pickup: airport to hotel", "price": 1499}, {"label": "Drop: hotel to airport", "price": 1499}],
+    "guide": [{"label": "Half day (4 hours)", "price": 1000}, {"label": "Full day (8 hours)", "price": 1800}],
+    "food": [{"label": "Breakfast only", "price": 499}, {"label": "Half board: breakfast + dinner", "price": 1299},
+             {"label": "Full board: all meals", "price": 1999}],
+}
+
 
 def upgrade_db() -> None:
     """Bring a database created by an earlier version up to date without losing data."""
@@ -142,8 +156,16 @@ def upgrade_db() -> None:
                                                   coupon_category = (SELECT category_id FROM coupons WHERE coupons.code = bookings.coupon_code)
                              WHERE coupon_code IS NOT NULL AND coupon_type IS NULL
                                AND EXISTS (SELECT 1 FROM coupons WHERE coupons.code = bookings.coupon_code)"""))
+    first_rules = "qty_rule" not in {c["name"] for c in inspect(engine).get_columns("services")}
+    if first_rules:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE services ADD COLUMN qty_rule VARCHAR(20) NOT NULL DEFAULT 'items'"))
     with SessionLocal() as db:
         for s in db.scalars(select(Service)):
+            if first_rules:  # one-time: give each known add-on its booking rule and packages
+                s.qty_rule = QTY_RULES.get(s.id, "items")
+                if not s.options and s.id in PACKAGES:
+                    s.options = PACKAGES[s.id]
             if s.options is None and s.id in DEFAULT_RATES:  # NULL = never set; [] = hotel removed its list
                 s.options = DEFAULT_RATES[s.id]
             if s.id == "cab" and "8 hrs / 80 km" in (s.description or ""):
@@ -181,7 +203,7 @@ def seed(db) -> None:
             db.add(Room(no=str(no), category_id=cid, floor=no // 100, status=ROOM_STATUS.get(no, "Available")))
     svcs = {}
     for sid, name, desc, price, unit, img, cat, avail in SERVICES:
-        svcs[sid] = Service(id=sid, options=DEFAULT_RATES.get(sid, []), name=name, description=desc, price=price, unit=unit, image=U(img), category=cat, available=avail)
+        svcs[sid] = Service(id=sid, options=DEFAULT_RATES.get(sid) or PACKAGES.get(sid, []), qty_rule=QTY_RULES.get(sid, "items"), name=name, description=desc, price=price, unit=unit, image=U(img), category=cat, available=avail)
         db.add(svcs[sid])
     db.flush()
     db.add_all([Coupon(code="ROYAL10", type="percent", value=10, label="10% off on room charges"),

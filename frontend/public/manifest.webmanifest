@@ -1,0 +1,9 @@
+{
+  "name": "Royal Stay — Luxury Hotel & Suites",
+  "short_name": "Royal Stay",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#092647",
+  "icons": [{ "src": "/logo.png", "sizes": "320x320", "type": "image/png", "purpose": "any" }]
+}

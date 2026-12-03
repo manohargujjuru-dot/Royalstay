@@ -186,6 +186,7 @@ def update_service(sid: str, body: ServiceIn, user: User = Depends(require_roles
 def _apply_service(s: Service, b: ServiceIn) -> None:
     s.name, s.description, s.price, s.unit, s.category, s.available = b.name, b.desc, b.price, b.unit, b.category, b.available
     s.image = b.image or s.image or ""
+    s.qty_rule = b.qty_rule
     if b.options is not None:
         s.options = [{"label": o.label, "price": o.price, **({"perKm": True} if o.per_km else {})} for o in b.options]
 

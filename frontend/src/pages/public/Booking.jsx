@@ -12,10 +12,11 @@ import QRCode from 'qrcode';
 import SendConfirmation from '../../components/SendConfirmation';
 import Celebration from '../../components/Celebration';
 import ServiceModal, { readPendingAddons, clearPendingAddons } from '../../components/ServiceModal';
+import { normalizeServiceLines } from '../../utils/serviceRules';
 import PaymentSuccess from '../../components/PaymentSuccess';
 import { useOffers } from '../../utils/promo';
 import { API_MODE, api, openFile } from '../../api/client';
-import { inr, nights, fmtDate, bookedOn, calcBill, TODAY, addDays, getCategory, getService, getCoupon, setCatalog, servicePrice, serviceLabel, qtyLabel, priceFrom, stayGaps, fmtShort, roomFits } from '../../utils/helpers';
+import { inr, nights, fmtDate, bookedOn, calcBill, TODAY, addDays, getCategory, getService, getCoupon, setCatalog, servicePrice, serviceLabel, qtyLabel, priceFrom, stayGaps, fmtShort, roomFits, guestLimits } from '../../utils/helpers';
 import AgeInput from '../../components/AgeInput';
 import { useConfirm } from '../../components/ConfirmDialog';
 import ExtraBed from '../../components/ExtraBed';
@@ -199,6 +200,16 @@ export default function Booking() {
   const [checking, setChecking] = useState(false);
   const stayKey = `${b.in}|${b.out}|${b.adults}|${b.children}`;
   const fits = (c) => roomFits(c, b.adults, b.children);
+  // add-ons follow the rules for these guests and dates (a meal plan covers every guest and night, a guide max the stay's days…)
+  useEffect(() => {
+    const fixed = normalizeServiceLines(b.services, store.services, { guests: b.adults + b.children, nights: nights(b.in, b.out) });
+    if (fixed !== b.services) set({ services: fixed });
+  }, [b.adults, b.children, b.in, b.out, b.services, store.services]); // eslint-disable-line react-hooks/exhaustive-deps
+  // never ask for more guests than the biggest room holds (old links could carry adults=6)
+  const maxGuests = guestLimits(store.categories);
+  useEffect(() => {
+    if (b.adults > maxGuests.adults || b.children > maxGuests.children) set({ adults: Math.min(b.adults, maxGuests.adults), children: Math.min(b.children, maxGuests.children) });
+  }, [maxGuests.adults, maxGuests.children]); // eslint-disable-line react-hooks/exhaustive-deps
   const fetchRooms = async () => {
     let map;
     if (API_MODE) {
@@ -356,9 +367,12 @@ export default function Booking() {
                 <div className="form-grid">
                   <Field label="Check-in date" error={errs.in}><input type="date" className="input" min={TODAY} value={b.in} onChange={(e) => set({ in: e.target.value, out: e.target.value >= b.out ? addDays(e.target.value, 1) : b.out })} /></Field>
                   <Field label="Check-out date" error={errs.out}><input type="date" className="input" min={addDays(b.in, 1)} value={b.out} onChange={(e) => set({ out: e.target.value })} /></Field>
-                  <Field label="Adults"><div><Qty value={b.adults} min={1} max={6} onChange={(v) => set({ adults: v })} /></div></Field>
-                  <Field label="Children (below 12)"><div><Qty value={b.children} max={4} onChange={(v) => set({ children: v })} /></div></Field>
+                  <Field label="Adults"><div><Qty value={Math.min(b.adults, maxGuests.adults)} min={1} max={maxGuests.adults} onChange={(v) => set({ adults: v })} /></div></Field>
+                  <Field label="Children (below 12)"><div><Qty value={Math.min(b.children, maxGuests.children)} max={maxGuests.children} onChange={(v) => set({ children: v })} /></div></Field>
                 </div>
+                {(b.adults >= maxGuests.adults || b.children >= maxGuests.children) && (
+                  <div className="notice small mt-16">One room holds up to <b>{maxGuests.adults} adults + {maxGuests.children} children</b> (the {[...store.categories].sort((x, y) => y.adults - x.adults)[0]?.name || 'largest room'}). For a bigger group, make a separate booking for each room, or call us on <a href={`tel:${hotel.phone.replace(/\s/g, '')}`} className="bold navy">{hotel.phone}</a>.</div>
+                )}
                 <div className="notice mt-24"><b>{n} night(s)</b>&nbsp;· Check-in from {hotel.checkInTime}, check-out by {hotel.checkOutTime}</div>
                 {n > 0 && n <= 30 && (
                   <>
@@ -447,7 +461,7 @@ export default function Booking() {
                             <div className="xs muted">{s.desc}</div>
                             {mine.length > 0 && (
                               <div className="svc-chosen">
-                                {mine.map((x) => <div key={x.option || x.id}>{x.option || 'Quantity'} <b>{qtyLabel(x)}</b></div>)}
+                                {mine.map((x) => <div key={x.option || x.id}>{x.option ? `${x.option} · ` : ''}<b>{qtyLabel(x)}</b></div>)}
                                 <div className="muted">{fmtDate(mine[0].date)}{mine[0].time ? `, ${mine[0].time}` : ''} · <b className="navy">{inr(amount)}</b></div>
                               </div>
                             )}
@@ -598,7 +612,7 @@ export default function Booking() {
         <Celebration onDone={() => setSaved(null)} stages={[{ icon: '🎉', title: 'Coupon applied!', highlight: saved.saving > 0 ? `You save ${inr(saved.saving)}` : saved.code, text: `${saved.code} · ${saved.label}` }]} />
       )}
       {detail && (
-        <ServiceModal service={detail} current={b.services.filter((s) => s.id === detail.id)} categoryId={b.categoryId} minDate={b.in} maxDate={b.out}
+        <ServiceModal service={detail} current={b.services.filter((s) => s.id === detail.id)} categoryId={b.categoryId} minDate={b.in} maxDate={b.out} guests={b.adults + b.children} nights={n}
           onClose={() => setDetail(null)} onConfirm={(lines) => saveService(detail.id, lines)} />
       )}
       <Modal open={!!tour} onClose={() => setTour(null)} title={`${tour?.cat.name}${tour?.room ? ` · Room ${tour.room.no}` : ''} — 360° Tour`} size="lg"

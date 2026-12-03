@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, User, Phone, ArrowLeft, ShieldAlert, ShieldCheck, Crown, KeyRound, CheckCircle2, Compass } from 'lucide-react';
-import { Logo, Field, Icon, PasswordInput, useToast } from '../../components/ui';
+import { Logo, LogoMark, Field, Icon, PasswordInput, useToast } from '../../components/ui';
 import { digits, letters, emailError, phoneError, fullNameError, newPasswordError, confirmError, firstErrors } from '../../utils/validate';
 import { useAuth } from '../../context/AuthContext';
 import { HOME_BY_ROLE } from '../../auth/rbac';
 import { ROLES } from '../../data/mock';
 import { API_MODE } from '../../api/client';
 
-function AuthShell({ children, title, sub, art }) {
+function AuthShell({ children, title, sub, art, portal = 'Guest Login' }) {
   return (
     <div className="auth-wrap">
       <div className="auth-art">
@@ -23,8 +23,14 @@ function AuthShell({ children, title, sub, art }) {
         </div>
       </div>
       <div className="auth-form">
+        {/* phones & tablets: the photo panel is hidden, so the hotel's name and logo head the form */}
+        <Link to="/" className="auth-mhead" aria-label="Royal Stay home">
+          <LogoMark size="lg" />
+          <span className="auth-mhead-name">Royal <em>Stay</em></span>
+          <span className="auth-mhead-sub">Luxury Hotel &amp; Suites</span>
+          <span className="auth-mhead-chip">{portal === 'Staff Portal' ? <ShieldCheck size={13} /> : <Crown size={13} />} {portal}</span>
+        </Link>
         <div className="box">
-          <div className="mb-24" style={{ display: 'none' }}><Logo /></div>
           <h1>{title}</h1>
           {sub && <p className="muted mb-24">{sub}</p>}
           {children}
@@ -44,7 +50,7 @@ export function Login() {
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
-  const [f, setF] = useState({ email: 'guest@royalstay.com', password: 'royal123', remember: true });
+  const [f, setF] = useState({ email: 'guest@royalstay.com', password: 'Guest@123', remember: true });
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const change = (k) => (ev) => { setF({ ...f, [k]: ev.target.value }); setErrs({ ...errs, [k]: '' }); };
@@ -73,7 +79,7 @@ export function Login() {
       </form>
       <p className="center small mt-24">New to Royal Stay? <Link to="/register" className="gold bold">Create an account</Link></p>
       <p className="center xs muted mt-16">Hotel staff? <Link to="/staff/login" className="navy bold">Staff portal login →</Link></p>
-      <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'royal123' : 'any password (6+ chars)'}</div>
+      <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'Guest@123' : 'any password (6+ chars)'}</div>
     </AuthShell>
   );
 }
@@ -103,7 +109,7 @@ export function Register() {
     nav('/verify', { state: { to: f.phone, email: f.email, devOtp: r.devOtp, next: '/account' } });
   };
   return (
-    <AuthShell title="Create your account" sub="Join Royal Stay for faster bookings and exclusive offers" art={<>Begin your <em>royal</em> journey with us.</>}>
+    <AuthShell portal="Guest Registration" title="Create your account" sub="Join Royal Stay for faster bookings and exclusive offers" art={<>Begin your <em>royal</em> journey with us.</>}>
       <form onSubmit={submit} className="col gap-16" noValidate>
         <Field label="Full Name" error={e.name}><div className="input-icon"><User size={16} /><input className={`input ${e.name ? 'invalid' : ''}`} value={f.name} onChange={set('name')} /></div></Field>
         <div className="form-grid">
@@ -161,7 +167,7 @@ export function VerifyOtp() {
   };
   const resend = async () => { const r = await requestOtp(email, 'verify'); if (r.devOtp) setDevOtp(r.devOtp); toast('A new code has been sent', 'info'); };
   return (
-    <AuthShell title="Verify your mobile" sub={`Enter the 6-digit code sent to +91 ${loc.state?.to || 'XXXXXXXXXX'} and your email`}>
+    <AuthShell portal="Verification" title="Verify your mobile" sub={`Enter the 6-digit code sent to +91 ${loc.state?.to || 'XXXXXXXXXX'} and your email`}>
       <form onSubmit={submit} className="col gap-24">
         <OtpInput value={otp} onChange={setOtp} />
         {err && <div className="err center">{err}</div>}
@@ -205,7 +211,7 @@ export function ForgotPassword() {
     }
   };
   return (
-    <AuthShell title={['Forgot password?', 'Enter reset code', 'Set new password', 'Password reset!'][step]} sub={['No worries — we\'ll send you a reset code.', `We sent a 6-digit code to ${email}`, 'Choose a strong password you haven\'t used before.', ''][step]}>
+    <AuthShell portal="Account Recovery" title={['Forgot password?', 'Enter reset code', 'Set new password', 'Password reset!'][step]} sub={['No worries — we\'ll send you a reset code.', `We sent a 6-digit code to ${email}`, 'Choose a strong password you haven\'t used before.', ''][step]}>
       {step < 3 ? (
         <form onSubmit={go} className="col gap-16" noValidate>
           {step === 0 && <Field label="Registered Email" error={err}><div className="input-icon"><Mail size={16} /><input className={`input ${err ? 'invalid' : ''}`} type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(''); }} /></div></Field>}
@@ -251,7 +257,7 @@ export function StaffLogin() {
     nav(from && from.startsWith('/app') ? from : HOME_BY_ROLE[r.user.role], { replace: true });
   };
   return (
-    <AuthShell title="Staff Portal" sub="Sign in to the Royal Stay management suite" art={<>Run the hotel with <em>royal</em> precision.</>}>
+    <AuthShell portal="Staff Portal" title="Staff Portal" sub="Sign in to the Royal Stay management suite" art={<>Run the hotel with <em>royal</em> precision.</>}>
       <div className="small bold mb-8">Select your role (demo)</div>
       <div className="role-grid mb-24">
         {Object.keys(ROLE_EMAIL).map((r) => (

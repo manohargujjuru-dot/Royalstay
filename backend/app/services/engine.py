@@ -1,6 +1,7 @@
 """Shared booking engine — the single source of truth used by BOTH the website (online)
 and the reception desk (walk-in). Implements availability, double-booking prevention,
 the guest lifecycle (book → KYC → pay → check-in → check-out) and room status rules."""
+import re
 import secrets
 import threading
 from datetime import date, datetime, timedelta
@@ -82,19 +83,36 @@ def _clash(stays: list, ci: date, co: date) -> bool:
     return any(i < co and o > ci for i, o in stays)
 
 
-def _place(db: Session, category_id: str, ci: date, co: date, exclude_id: int | None = None, pin: str | None = None) -> tuple[list[str], int]:
+class _Snapshot:
+    """Sellable rooms and inventory-holding bookings, loaded once per request.
+    The database is remote (Neon), so every query costs a network round trip: availability used to ask
+    several questions per room; now it asks two and works out the rest in memory."""
+
+    def __init__(self, db: Session, category_ids, since: date):
+        ids = list(category_ids)
+        self.rooms: dict[str, list[Room]] = {c: [] for c in ids}
+        self.books: dict[str, list[Booking]] = {c: [] for c in ids}
+        for r in db.scalars(select(Room).where(Room.category_id.in_(ids), Room.status.not_in(UNSELLABLE)).order_by(Room.no)):
+            self.rooms[r.category_id].append(r)
+        for b in db.scalars(select(Booking).where(Booking.category_id.in_(ids), active_filter(),
+                                                   or_(Booking.check_out > since, Booking.status == "Checked-in"))):
+            self.books[b.category_id].append(b)
+
+
+def _place(db: Session, category_id: str, ci: date, co: date, exclude_id: int | None = None, pin: str | None = None,
+           snap: _Snapshot | None = None) -> tuple[list[str], int]:
     """Give every booking that holds inventory one physical room for its whole stay (guests never swap rooms).
     Returns the rooms still free for all of [ci, co), and how many overlapping bookings could not be placed.
     `pin` reserves that room for [ci, co) first, to test whether handing it out leaves a room for everyone else."""
-    plan = {no: [] for no in db.scalars(select(Room.no).where(Room.category_id == category_id, Room.status.not_in(UNSELLABLE)).order_by(Room.no))}
+    since = min(ci, today())
+    snap = snap or _Snapshot(db, [category_id], since)
+    plan = {r.no: [] for r in snap.rooms.get(category_id, [])}
     if pin:
         plan[pin].append((ci, co))
-    q = select(Booking).where(Booking.category_id == category_id, active_filter(),
-                              or_(Booking.check_out > min(ci, today()), Booking.status == "Checked-in"))
-    if exclude_id:
-        q = q.where(Booking.id != exclude_id)
     waiting = []  # no room number yet
-    for b in db.scalars(q).all():
+    for b in snap.books.get(category_id, []):
+        if b.id == exclude_id or not (b.check_out > since or b.status == "Checked-in"):
+            continue
         if b.room_no in plan:
             plan[b.room_no].append((b.check_in, stay_end(b)))
         else:
@@ -124,9 +142,9 @@ def sync_reserved(db: Session) -> int:
     return n
 
 
-def available_count(db: Session, category_id: str, ci: date, co: date, exclude_id: int | None = None) -> int:
+def available_count(db: Session, category_id: str, ci: date, co: date, exclude_id: int | None = None, snap: _Snapshot | None = None) -> int:
     """How many more bookings of this category can be taken for the whole of [ci, co)."""
-    free, unplaced = _place(db, category_id, ci, co, exclude_id)
+    free, unplaced = _place(db, category_id, ci, co, exclude_id, snap=snap)
     return max(0, len(free) - unplaced)
 
 
@@ -136,11 +154,13 @@ EXTRA_CHILDREN = 1
 
 def availability(db: Session, ci: date, co: date, adults: int = 1, children: int = 0) -> list[dict]:
     expire_holds(db)
+    cats = db.scalars(select(RoomCategory).where(RoomCategory.status == "Active")).all()
+    snap = _Snapshot(db, [c.id for c in cats], min(ci, today()))
     out = []
-    for c in db.scalars(select(RoomCategory).where(RoomCategory.status == "Active")).all():
+    for c in cats:
         fits = c.max_adults >= adults and c.max_children + EXTRA_CHILDREN >= children
         n = nights(ci, co)
-        out.append({"categoryId": c.id, "available": available_count(db, c.id, ci, co) if fits else 0, "fits": fits,
+        out.append({"categoryId": c.id, "available": available_count(db, c.id, ci, co, snap=snap) if fits else 0, "fits": fits,
                     "nights": n, "rate": c.rate, "roomTotal": c.rate * n})
     return out
 
@@ -150,18 +170,17 @@ def assignable_rooms(db: Session, category_id: str, ci: date, co: date, booking:
     For an arrival today the room must also be ready now; for a later arrival today's housekeeping state does not matter."""
     ex = booking.id if booking else None
     start = max(ci, today())
-    _, short = _place(db, category_id, start, co, ex)
+    snap = _Snapshot(db, [category_id], min(start, today()))
+    _, short = _place(db, category_id, start, co, ex, snap=snap)
     out = []
-    for r in db.scalars(select(Room).where(Room.category_id == category_id, Room.status.not_in(UNSELLABLE)).order_by(Room.no)).all():
+    for r in snap.rooms.get(category_id, []):
         own = booking is not None and booking.room_no == r.no
         if ci <= today() and not (r.status == "Available" or (r.status == "Reserved" and own)):
             continue
-        q = select(Booking).where(Booking.room_no == r.no, active_filter(), or_(Booking.check_out > start, Booking.status == "Checked-in"))
-        if ex:
-            q = q.where(Booking.id != ex)
-        if any(b.check_in < co and stay_end(b) > start for b in db.scalars(q)):
+        held = [b for b in snap.books.get(category_id, []) if b.room_no == r.no and b.id != ex and (b.check_out > start or b.status == "Checked-in")]
+        if any(b.check_in < co and stay_end(b) > start for b in held):
             continue
-        if _place(db, category_id, start, co, ex, pin=r.no)[1] <= short:
+        if _place(db, category_id, start, co, ex, pin=r.no, snap=snap)[1] <= short:
             out.append(r)
     return out
 
@@ -208,6 +227,62 @@ def line_details(svc: Service, option: str, qty: int) -> str:
     return f"{option}: {qty} km" if rate.get("perKm") else f"{option} × {qty}"
 
 
+def option_qty(details: str) -> tuple[str, int]:
+    """Reads back line_details(): "Full day (8 hours) × 2", "Other distance: 12 km" or "Qty 3" (staff notes may follow " · ")."""
+    head = (details or "").split(" · ")[0]
+    m = re.match(r"^(.*?)(?: × (\d+)|: (\d+) km)$", head)
+    if m:
+        return m.group(1), int(m.group(2) or m.group(3))
+    q = re.match(r"^Qty (\d+)$", head)
+    return "", int(q.group(1)) if q else 1
+
+
+def service_ordered(db: Session, b: Booking, svc: Service) -> list[tuple[str, int]]:
+    """What a booking already has of one service: booked with the room, plus active add-ons."""
+    have = [(s.option or "", s.qty) for s in b.services if s.service_id == svc.id]
+    for r in db.scalars(select(ServiceRequest).where(ServiceRequest.booking_id == b.id, ServiceRequest.service_id == svc.id,
+                                                     ServiceRequest.extra.is_(True), ServiceRequest.status != "Cancelled")):
+        option, qty = option_qty(r.details)
+        have.append((option if svc.options else "", qty))
+    return have
+
+
+def check_service_qty(svc: Service, lines: list[tuple[str, int]], guests: int, nights: int, ordered: list[tuple[str, int]] = ()) -> None:
+    """How much of an add-on one booking may have, by the service's rule (as on hotel booking sites).
+    `lines` are the (option, qty) being added now; `ordered` what the booking already has of this service."""
+    rule = svc.qty_rule or "items"
+    days = max(1, nights)
+    allq = list(ordered) + list(lines)
+    total = sum(q for _, q in allq)
+    if any(q < 1 for _, q in lines):
+        raise HTTPException(400, f"{svc.name}: quantity must be at least 1")
+    if rule == "items":
+        for option, q in lines:
+            rate = rate_for(svc, option)
+            if q > (500 if rate and rate.get("perKm") else 50):
+                raise HTTPException(400, f"{svc.name} quantity cannot be more than {500 if rate and rate.get('perKm') else 50}")
+    elif rule == "per_person":
+        if total > guests:
+            raise HTTPException(400, f"{svc.name} is per person: at most {guests} for the {guests} guest(s) on this booking")
+    elif rule == "once":
+        options = [o for o, _ in allq]
+        if any(q != 1 for _, q in lines) or len(options) != len(set(options)):
+            raise HTTPException(400, f"{svc.name}: each option can be booked once per booking" + (" — it is already added" if ordered else ""))
+    elif rule == "per_day":
+        if len({o for o, _ in allq}) > 1:
+            raise HTTPException(400, f"{svc.name}: choose one package per booking")
+        if total > days:
+            raise HTTPException(400, f"{svc.name}: at most {days} day(s) for a {nights}-night stay")
+    elif rule == "per_person_night":
+        if len(allq) > 1:
+            raise HTTPException(400, f"{svc.name}: one plan covers the whole stay — it is already on this booking" if ordered else f"{svc.name}: choose one plan")
+        if total > guests * days:
+            raise HTTPException(400, f"{svc.name}: at most {guests} guest(s) × {days} night(s)")
+    elif rule == "per_night":
+        if total > days:
+            raise HTTPException(400, f"{svc.name}: at most one per night ({days})")
+
+
 # ------------------------------------------------------------------ create
 def create_booking(db: Session, data: BookingCreateIn, actor: User) -> tuple[Booking, dict | None]:
     is_staff = actor.role != "customer"
@@ -251,10 +326,10 @@ def create_booking(db: Session, data: BookingCreateIn, actor: User) -> tuple[Boo
                 raise HTTPException(400, f"Service '{s.id}' is not available")
             if s.date and not (ci <= s.date <= co):
                 raise HTTPException(400, f"{svc.name} date must be within the stay")
-            rate = rate_for(svc, s.option)
-            if s.qty > 50 and not (rate and rate.get("perKm")):
-                raise HTTPException(400, f"{svc.name} quantity cannot be more than 50")
             svc_rows.append((svc, s.qty, s.date or ci, s.time, s.option))
+        for sid in {svc.id for svc, *_ in svc_rows}:
+            mine = [(o, q) for svc, q, _, _, o in svc_rows if svc.id == sid]
+            check_service_qty(next(svc for svc, *_ in svc_rows if svc.id == sid), mine, data.adults + data.children, nights(ci, co))
 
         extra_discount = data.extra_discount if is_staff else 0
         bill = calc_bill(cat, ci, co, [(unit_price(svc, cat, o), q) for svc, q, _, _, o in svc_rows], coupon, extra_discount)

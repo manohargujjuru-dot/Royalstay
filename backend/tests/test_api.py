@@ -425,3 +425,44 @@ def test_room_picked_online_is_reserved_for_the_guest(client, H):
     walk = client.post(f"{API}/bookings", json=booking_body("standard", 0, 1, services=[], roomNo=no), headers=H["rec"])
     assert walk.status_code == 409
     assert r.json()["booking"]["bookedAt"][11:16]  # the time the booking was made is sent too
+
+
+# ---------------------------------------------------------------- add-on quantity rules (like hotel booking sites)
+def test_addon_quantity_rules_follow_the_service(client, H):
+    svc = {s["id"]: s for s in client.get(f"{API}/services").json()}
+    assert svc["guide"]["qtyRule"] == "per_day" and svc["airport"]["qtyRule"] == "once" and svc["food"]["qtyRule"] == "per_person_night"
+    assert {o["label"] for o in svc["airport"]["options"]} == {"Pickup: airport to hotel", "Drop: hotel to airport"}
+    d = str(TODAY + timedelta(days=70))
+    line = lambda sid, qty, option="": {"id": sid, "qty": qty, "date": d, "time": "10:00", "option": option}
+    book = lambda services, adults=2: client.post(f"{API}/bookings", json=booking_body("deluxe", 70, 72, adults=adults, services=services), headers=H["guest"])
+    # 2-night stay, 2 guests
+    assert book([line("guide", 3, "Full day (8 hours)")]).status_code == 400          # guide: max 2 days
+    assert book([line("guide", 1, "Full day (8 hours)"), line("guide", 1, "Half day (4 hours)")]).status_code == 400  # one package
+    assert book([line("airport", 2, "Pickup: airport to hotel")]).status_code == 400  # airport pickup once
+    assert book([line("spa", 3)]).status_code == 400                                     # spa: per person, 2 guests
+    assert book([line("food", 5, "Breakfast only")]).status_code == 400                # 2 guests x 2 nights = 4
+    assert book([line("extrabed", 3)]).status_code == 400                               # one per night
+    ok = book([line("guide", 2, "Half day (4 hours)"), line("airport", 1, "Pickup: airport to hotel"), line("airport", 1, "Drop: hotel to airport"),
+               line("spa", 2), line("food", 4, "Half board: breakfast + dinner")])
+    assert ok.status_code == 201, ok.text
+    b, order = ok.json()["booking"], ok.json()["order"]
+    client.post(f"{API}/bookings/{b['id']}/kyc", files={"file": ("id.pdf", PDF, "application/pdf")}, headers=H["guest"])
+    pay = {"orderId": order["orderId"], "paymentId": "pay_rules", "signature": "mock"}
+    assert client.post(f"{API}/bookings/{b['id']}/payments/confirm", json=pay, headers=H["guest"]).json()["status"] == "Confirmed"
+    url = f"{API}/bookings/{b['id']}/addons"
+    add = lambda sid, qty, option="": client.post(url, json={"serviceId": sid, "qty": qty, "option": option, "date": str(TODAY + timedelta(days=71)), "time": "11:00"}, headers=H["guest"])
+    assert add("airport", 1, "Pickup: airport to hotel").status_code == 400   # already booked with the room
+    assert add("guide", 1, "Half day (4 hours)").status_code == 400           # the 2 days are used up
+    assert add("food", 4, "Breakfast only").status_code == 400                # one meal plan per stay
+    assert add("spa", 1).status_code == 400                                    # both guests already have one
+    assert add("laundry", 5, "Shirt / T-shirt: wash & iron").status_code == 201  # items: any number
+
+
+def test_staff_service_request_respects_the_same_limits(client, H):
+    r = client.post(f"{API}/bookings", json=booking_body("deluxe", 80, 82, services=[]), headers=H["rec"])
+    assert r.status_code == 201, r.text
+    code = r.json()["booking"]["id"]
+    add = lambda qty: client.post(f"{API}/service-requests", json={"bookingId": code, "serviceId": "spa", "qty": qty, "schedule": "evening"}, headers=H["rec"])
+    first = add(2)
+    assert first.status_code == 201 and first.json()["details"].startswith("Qty 2")
+    assert add(1).status_code == 400  # spa is per person: both guests already have one

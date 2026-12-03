@@ -17,8 +17,9 @@ import SuggestInput, { bookingSuggestions } from '../../components/SuggestInput'
 import { useStore } from '../../context/HotelStore';
 import { useAuth } from '../../context/AuthContext';
 import { API_MODE, openFile } from '../../api/client';
-import { inr, fmtDate, fmtShort, bookedShort, nights, calcBill, getCategory, servicePrice, serviceLabel, priceFrom, payStatus, stayGaps, stayEnded, arrivesLater, canCheckInNow, TODAY, TODAY_LABEL, addDays, roomFits, EXTRA_CHILDREN } from '../../utils/helpers';
+import { inr, fmtDate, fmtShort, bookedShort, nights, calcBill, getCategory, servicePrice, serviceLabel, priceFrom, payStatus, stayGaps, stayEnded, arrivesLater, canCheckInNow, TODAY, TODAY_LABEL, addDays, roomFits, EXTRA_CHILDREN, guestLimits } from '../../utils/helpers';
 import ExtraBed from '../../components/ExtraBed';
+import { normalizeServiceLines, ruleLimits, singleChoice, autoQtyText } from '../../utils/serviceRules';
 
 /* ======================= Reception dashboard ======================= */
 export function Reception() {
@@ -278,6 +279,12 @@ export function WalkIn() {
   const [e, setE] = useState({});
   const [done, setDone] = useState(null);
   const set = (p) => setF((x) => ({ ...x, ...p }));
+  // add-ons follow the rules for these guests and dates (meal plan = every guest × night, guide ≤ days of stay…)
+  const stay = { guests: f.adults + f.children, nights: nights(f.in, f.out) };
+  useEffect(() => {
+    const fixed = normalizeServiceLines(f.services, store.services, stay);
+    if (fixed !== f.services) set({ services: fixed });
+  }, [f.adults, f.children, f.in, f.out, f.services, store.services]); // eslint-disable-line react-hooks/exhaustive-deps
   const bill = calcBill({ categoryId: f.categoryId, checkIn: f.in, checkOut: f.out, services: f.services, extraDiscount: f.discount });
   // the side panel shows the room boxes until a room is chosen (or put off to check-in), then the bill
   const [later, setLater] = useState(false);
@@ -340,8 +347,8 @@ export function WalkIn() {
             <div className="form-grid">
               <Field label="Check-in" error={e.dates}><input type="date" className="input" min={TODAY} value={f.in} onChange={(ev) => { setLater(false); set({ in: ev.target.value, roomNo: '' }); }} /></Field>
               <Field label="Check-out"><input type="date" className="input" min={addDays(f.in, 1)} value={f.out} onChange={(ev) => { setLater(false); set({ out: ev.target.value, roomNo: '' }); }} /></Field>
-              <Field label="Adults"><div><Qty value={f.adults} min={1} max={6} onChange={(v) => set({ adults: v })} /></div></Field>
-              <Field label="Children"><div><Qty value={f.children} max={4} onChange={(v) => set({ children: v })} /></div></Field>
+              <Field label="Adults" hint={`Max ${guestLimits(store.categories).adults} per room`}><div><Qty value={f.adults} min={1} max={guestLimits(store.categories).adults} onChange={(v) => set({ adults: v })} /></div></Field>
+              <Field label="Children" hint={`Max ${guestLimits(store.categories).children} per room`}><div><Qty value={f.children} max={guestLimits(store.categories).children} onChange={(v) => set({ children: v })} /></div></Field>
             </div>
             <div className="grid g-2 mt-16" style={{ gap: 10 }}>
               {store.categories.map((c) => {
@@ -388,18 +395,20 @@ export function WalkIn() {
                 return (
                   <div key={s.id} className={`option ${sel ? 'selected' : ''}`} style={{ padding: 12 }}>
                     <div className="row between">
-                      <label className="check small"><input type="checkbox" checked={!!sel} onChange={() => set({ services: sel ? f.services.filter((x) => x.id !== s.id) : [...f.services, { id: s.id, qty: 1, option: s.options?.[0]?.label || '', date: f.in, time: '10:00' }] })} /> <b>{s.name}</b></label>
+                      <label className="check small"><input type="checkbox" checked={!!sel} onChange={() => set({ services: sel ? f.services.filter((x) => x.id !== s.id) : normalizeServiceLines([...f.services, { id: s.id, qty: ruleLimits(s, stay).fixed || (ruleLimits(s, stay).rule === 'per_person' ? f.adults + f.children : 1), option: s.options?.[0]?.label || '', date: f.in, time: '10:00' }], store.services, stay) })} /> <b>{s.name}</b></label>
                       <span className="small">{s.options?.length ? `from ${inr(priceFrom(s).amount)}` : inr(servicePrice(s.id, f.categoryId))}</span>
                     </div>
                     {sel && (
                       <div className="row wrap gap-8 mt-8">
-                        {!s.options?.length && <Qty value={sel.qty} min={1} onChange={(v) => set({ services: f.services.map((x) => (x.id === s.id ? { ...x, qty: v } : x)) })} />}
+                        {(!s.options?.length || singleChoice(s)) && (ruleLimits(s, stay).fixed
+                          ? <span className="xs muted">× {autoQtyText(s, stay)}</span>
+                          : ruleLimits(s, stay).rule !== 'once' && <Qty value={sel.qty} min={1} max={ruleLimits(s, stay).max} onChange={(v) => set({ services: f.services.map((x) => (x.id === s.id ? { ...x, qty: v } : x)) })} />)}
                         <input type="date" className="input input-sm" min={f.in} max={f.out} value={sel.date} onChange={(ev) => set({ services: f.services.map((x) => (x.id === s.id ? { ...x, date: ev.target.value } : x)) })} aria-label={`${s.name} date`} />
                         <input type="time" className="input input-sm" value={sel.time || ''} onChange={(ev) => set({ services: f.services.map((x) => (x.id === s.id ? { ...x, time: ev.target.value } : x)) })} aria-label={`${s.name} time`} />
                       </div>
                     )}
                     {sel && s.options?.length > 0 && (
-                      <RatePicker service={s} lines={f.services.filter((x) => x.id === s.id)} onSet={(option, qty) => set({ services: setRateLine(f.services, s.id, option, qty, { date: f.in, time: '10:00' }) })} />
+                      <RatePicker service={s} ctx={stay} lines={f.services.filter((x) => x.id === s.id)} onSet={(option, qty, only) => set({ services: setRateLine(f.services, s.id, option, qty, { date: f.in, time: '10:00' }, only) })} />
                     )}
                   </div>
                 );

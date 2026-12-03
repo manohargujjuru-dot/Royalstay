@@ -39,7 +39,7 @@ button.upload { width: 100%; display: flex; flex-direction: column; align-items:
 
 /* ---------- Home hero: hotel photo slideshow ---------- */
 .hero-slides { position: absolute; inset: 0; overflow: hidden; background: var(--navy-900); }
-.hero-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transform: scale(1.08); transition: opacity 1.4s ease, transform 7.5s ease-out; }
+.hero-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transform: scale(1.08); transition: opacity 1.4s ease, transform 7.5s ease-out; will-change: transform, opacity; backface-visibility: hidden; }
 .hero-slide.on { opacity: 1; transform: scale(1); }
 .hero-royal::before { z-index: 1; }
 .hero.hero-royal .container { z-index: 2; }
@@ -699,3 +699,14 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   .coupon-admin-actions .btn { flex: 1; justify-content: center; padding-left: 6px; padding-right: 6px; }
   .coupon-admin-grid > .upload { min-height: 90px; }
 }
+
+/* Add-on choices that are not counters: tick each option once (airport) or pick one package / plan (guide, meals) */
+.rate.rate-pick { width: 100%; cursor: pointer; text-align: left; font: inherit; background: #fff; display: flex; align-items: center; gap: 10px; }
+.rate.rate-pick:hover { border-color: var(--gold); }
+.rate.rate-pick.on { border-color: var(--gold); background: var(--gold-50); }
+.rate-tick { width: 20px; height: 20px; flex-shrink: 0; border: 2px solid #cbd5e1; border-radius: 6px; display: grid; place-items: center; color: #fff; background: #fff; transition: all .15s; }
+.rate-tick.radio { border-radius: 50%; }
+.rate-pick.on .rate-tick { background: var(--gold); border-color: var(--gold); color: var(--navy-900); }
+.rate.rate-pick .rate-name { flex: 1; }
+.svc-rule { display: flex; gap: 6px; align-items: flex-start; margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: #f1f5f9; color: var(--muted); line-height: 1.45; }
+.svc-rule svg { flex-shrink: 0; margin-top: 1px; color: var(--navy); }

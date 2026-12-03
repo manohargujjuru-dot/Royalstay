@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Seo from './components/Seo';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 import { RequireAuth, useAuth } from './context/AuthContext';
@@ -45,6 +46,7 @@ const PageLoading = () => <div className="page-loading" role="status">Loading…
 export default function App() {
   return (
     <Suspense fallback={<PageLoading />}>
+    <Seo />
     <Routes>
       {/* Customer website */}
       <Route element={<PublicLayout />}>

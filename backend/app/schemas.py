@@ -267,6 +267,7 @@ class ServiceIn(In):
     image: str = ""
     category: str = ""
     available: bool = True
+    qty_rule: Literal["items", "per_person", "once", "per_day", "per_person_night", "per_night"] = "items"
 
 
 class CouponIn(In):

@@ -5,7 +5,7 @@ import ServiceModal from './ServiceModal';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/HotelStore';
 import { API_MODE, api } from '../api/client';
-import { inr, fmtDate, getService, servicePrice, priceFrom, qtyLabel, TODAY } from '../utils/helpers';
+import { inr, fmtDate, getService, servicePrice, priceFrom, qtyLabel, nights, TODAY } from '../utils/helpers';
 
 /** Only upcoming reservations and guests in-house can add services; ended stays and past bookings cannot. */
 export const canAddServices = (bk) => (bk.status === 'Confirmed' && bk.checkOut > TODAY) || (bk.status === 'Checked-in' && bk.checkOut >= TODAY);
@@ -123,7 +123,7 @@ export default function BookingAddons({ bk, startOpen = false }) {
       </Modal>
 
       {detail && (
-        <ServiceModal service={detail} categoryId={bk.categoryId} minDate={minDate} maxDate={bk.checkOut}
+        <ServiceModal service={detail} categoryId={bk.categoryId} minDate={minDate} maxDate={bk.checkOut} guests={bk.adults + bk.children} nights={nights(bk.checkIn, bk.checkOut)}
           onClose={() => !busy && setDetail(null)} onConfirm={add} />
       )}
     </div>

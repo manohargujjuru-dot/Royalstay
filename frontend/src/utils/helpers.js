@@ -73,11 +73,25 @@ export const servicePrice = (id, categoryId, option) => (option && getService(id
   || (id === 'extrabed' && getCategory(categoryId)?.extraBed) || getService(id)?.price || 0;
 /** "Cab / Taxi — Up to 20 km" */
 export const serviceLabel = (line) => `${getService(line.id)?.name || line.id}${line.option ? ` — ${line.option}` : ''}`;
-export const qtyLabel = (line) => (getService(line.id)?.options?.find((o) => o.label === line.option)?.perKm ? `${line.qty} km` : `× ${line.qty}`);
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+/** "3 people", "2 days", "9 plates", "12 km", "× 4" — follows the service's booking rule (utils/serviceRules). */
+export const qtyLabel = (line) => {
+  const svc = getService(line.id);
+  if (svc?.options?.find((o) => o.label === line.option)?.perKm) return `${line.qty} km`;
+  switch (svc?.qtyRule) {
+    case 'per_person': return many(line.qty, 'person', 'people');
+    case 'per_day': return many(line.qty, line.id === 'candle' ? 'evening' : 'day');
+    case 'per_person_night': return many(line.qty, 'plate');
+    case 'per_night': return many(line.qty, 'night');
+    case 'once': return 'once';
+    default: return `× ${line.qty}`;
+  }
+};
 /** What the price line under a service card says: rate-list services start "from" their cheapest fixed entry. */
 export const priceFrom = (s) => {
   const fixed = (s.options || []).filter((o) => !o.perKm).map((o) => o.price);
-  return fixed.length ? { amount: Math.min(...fixed), prefix: 'from ', unit: s.id === 'cab' ? 'by distance' : 'per item' } : { amount: s.price, prefix: '', unit: s.unit };
+  const byRule = { once: 'per trip', per_day: s.id === 'candle' ? 'per evening' : 'per day', per_person_night: 'per person / night', per_person: 'per person' }[s.qtyRule];
+  return fixed.length ? { amount: Math.min(...fixed), prefix: 'from ', unit: s.id === 'cab' ? 'by distance' : byRule || 'per item' } : { amount: s.price, prefix: '', unit: s.unit };
 };
 export const getCoupon = (code) => (code ? catalog.coupons[code] : undefined);
 export const initials = (name = '') => name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
@@ -123,4 +137,10 @@ export const payStatus = (p) => {
 
 /** One child more than the room is meant for is accepted (an extra bed is suggested). Same rule on the server. */
 export const EXTRA_CHILDREN = 1;
+/** Most guests one booking can hold: the biggest active room type (plus the extra child an extra bed allows). */
+export const guestLimits = (cats = []) => {
+  const live = cats.filter((c) => (c.status || 'Active') === 'Active');
+  if (!live.length) return { adults: 4, children: 2 + EXTRA_CHILDREN };
+  return { adults: Math.max(...live.map((c) => c.adults || 1)), children: Math.max(...live.map((c) => c.children || 0)) + EXTRA_CHILDREN };
+};
 export const roomFits = (cat, adults, children) => cat.adults >= adults && cat.children + EXTRA_CHILDREN >= children;
