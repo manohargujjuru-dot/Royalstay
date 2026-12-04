@@ -88,7 +88,7 @@ export const useAuth = () => useContext(Ctx);
 export function RequireAuth({ children, roles, staff }) {
   const { user } = useAuth();
   const loc = useLocation();
-  if (!user) return <Navigate to={staff ? '/staff/login' : '/login'} state={{ from: loc.pathname + loc.search }} replace />;
+  if (!user) return <Navigate to={staff ? '/admin' : '/login'} state={{ from: loc.pathname + loc.search }} replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/unauthorized" replace />;
   if (staff && !canAccess(user.role, loc.pathname)) return <Navigate to="/unauthorized" replace />;
   return children;

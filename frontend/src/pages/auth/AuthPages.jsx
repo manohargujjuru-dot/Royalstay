@@ -8,6 +8,10 @@ import { HOME_BY_ROLE } from '../../auth/rbac';
 import { ROLES } from '../../data/mock';
 import { API_MODE } from '../../api/client';
 
+// Demo helpers (role picker with pre-filled demo logins, demo passwords) show only in local
+// development or mock mode — never on the live website.
+const SHOW_DEMO = import.meta.env.DEV || !API_MODE;
+
 function AuthShell({ children, title, sub, art, portal = 'Guest Login' }) {
   return (
     <div className="auth-wrap">
@@ -78,8 +82,7 @@ export function Login() {
         <button className="btn btn-primary btn-lg w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign In'}</button>
       </form>
       <p className="center small mt-24">New to Royal Stay? <Link to="/register" className="gold bold">Create an account</Link></p>
-      <p className="center xs muted mt-16">Hotel staff? <Link to="/staff/login" className="navy bold">Staff portal login →</Link></p>
-      <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'Guest@123' : 'any password (6+ chars)'}</div>
+      {SHOW_DEMO && <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'Guest@123' : 'any password (6+ chars)'}</div>}
     </AuthShell>
   );
 }
@@ -241,7 +244,7 @@ export function StaffLogin() {
   const loc = useLocation();
   const toast = useToast();
   const [role, setRole] = useState('receptionist');
-  const [f, setF] = useState({ email: ROLE_EMAIL.receptionist, password: 'staff@123' });
+  const [f, setF] = useState(SHOW_DEMO ? { email: ROLE_EMAIL.receptionist, password: 'staff@123' } : { email: '', password: '' });
   const [errs, setErrs] = useState({});
   const pick = (r) => { setRole(r); setF({ ...f, email: ROLE_EMAIL[r] }); setErrs({}); };
   const change = (k) => (ev) => { setF({ ...f, [k]: ev.target.value }); setErrs({ ...errs, [k]: '' }); };
@@ -258,6 +261,7 @@ export function StaffLogin() {
   };
   return (
     <AuthShell portal="Staff Portal" title="Staff Portal" sub="Sign in to the Royal Stay management suite" art={<>Run the hotel with <em>royal</em> precision.</>}>
+      {SHOW_DEMO && <>
       <div className="small bold mb-8">Select your role (demo)</div>
       <div className="role-grid mb-24">
         {Object.keys(ROLE_EMAIL).map((r) => (
@@ -266,6 +270,7 @@ export function StaffLogin() {
           </button>
         ))}
       </div>
+      </>}
       <form onSubmit={submit} className="col gap-16" noValidate>
         <Field label="Staff Email" error={errs.email}><div className="input-icon"><Mail size={16} /><input className={`input ${errs.email ? 'invalid' : ''}`} type="email" autoComplete="username" value={f.email} onChange={change('email')} /></div></Field>
         <Field label="Password" error={errs.password}><PasswordInput placeholder="••••••••" autoComplete="current-password" value={f.password} onChange={change('password')} invalid={errs.password} /></Field>

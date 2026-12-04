@@ -69,7 +69,8 @@ export default function App() {
       <Route path="register" element={<Register />} />
       <Route path="verify" element={<VerifyOtp />} />
       <Route path="forgot-password" element={<ForgotPassword />} />
-      <Route path="staff/login" element={<StaffLogin />} />
+      <Route path="admin" element={<StaffLogin />} />
+      <Route path="staff/login" element={<Navigate to="/admin" replace />} />
       <Route path="unauthorized" element={<Unauthorized />} />
 
       {/* Staff & admin dashboards (RBAC-guarded) */}

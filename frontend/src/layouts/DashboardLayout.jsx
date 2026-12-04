@@ -76,7 +76,7 @@ export default function DashboardLayout() {
             <div style={{ color: '#fff', fontWeight: 600, fontSize: 14 }}>{user.name}</div>
             <div className="xs" style={{ color: 'var(--gold)' }}>{ROLES[user.role]}</div>
           </div>
-          <button title="Logout" onClick={() => { logout(); nav('/staff/login'); }} style={{ color: '#8094ad' }}><LogOut size={18} /></button>
+          <button title="Logout" onClick={() => { logout(); nav('/admin'); }} style={{ color: '#8094ad' }}><LogOut size={18} /></button>
         </div>
       </aside>
       <div className={`sb-overlay ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />

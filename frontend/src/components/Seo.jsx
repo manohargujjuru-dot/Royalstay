@@ -16,7 +16,7 @@ const PAGES = {
 };
 
 /** Pages that must never appear in search results (private, per-user or staff-only). */
-const PRIVATE = /^\/(app|account|book|booking|login|register|verify|forgot-password|staff|unauthorized)(\/|$)/;
+const PRIVATE = /^\/(app|account|book|booking|login|register|verify|forgot-password|staff|admin|unauthorized)(\/|$)/;
 
 const setMeta = (attr, key, content) => {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -60,7 +60,7 @@ export default function Seo() {
       desc = `${name} for guests of ${hotel.name}, Banjara Hills, Hyderabad.`;
     } else if (pathname.startsWith('/app')) {
       title = `Staff Portal | ${hotel.name}`;
-    } else if (/^\/(login|staff\/login)$/.test(pathname)) {
+    } else if (/^\/(login|admin)$/.test(pathname)) {
       title = `${pathname === '/login' ? 'Sign In' : 'Staff Sign In'} | ${hotel.name}`;
     } else if (pathname === '/register') {
       title = `Create Account | ${hotel.name}`;

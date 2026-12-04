@@ -52,7 +52,6 @@ export default function PublicLayout() {
           </div>
           <div className="row gap-16">
             <span className="row gap-8"><MapPin size={14} /> Banjara Hills, Hyderabad</span>
-            <Link to="/staff/login" style={{ color: 'var(--gold)' }}>Staff Portal →</Link>
           </div>
         </div>
       </div>}
@@ -131,7 +130,6 @@ export default function PublicLayout() {
                 <li><Link to="/account">My Bookings</Link></li>
                 <li><Link to="/login">Login / Register</Link></li>
                 <li><Link to="/contact">Location & Map</Link></li>
-                <li><Link to="/staff/login">Staff Portal</Link></li>
               </ul>
             </nav>
             <div>
