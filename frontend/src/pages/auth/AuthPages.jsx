@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, User, Phone, ArrowLeft, ShieldAlert, ShieldCheck, Crown, KeyRound, CheckCircle2, Compass } from 'lucide-react';
-import { Logo, LogoMark, Field, Icon, PasswordInput, useToast } from '../../components/ui';
+import { Mail, User, Phone, ArrowLeft, ShieldAlert, ShieldCheck, Crown, KeyRound, CheckCircle2, Compass, Building2, ConciergeBell, Sparkles, BellRing, Calculator } from 'lucide-react';
+import { Logo, LogoMark, Field, PasswordInput, useToast } from '../../components/ui';
 import { digits, letters, emailError, phoneError, fullNameError, newPasswordError, confirmError, firstErrors } from '../../utils/validate';
 import { useAuth } from '../../context/AuthContext';
 import { HOME_BY_ROLE } from '../../auth/rbac';
@@ -39,6 +39,33 @@ function AuthShell({ children, title, sub, art, portal = 'Guest Login' }) {
           {sub && <p className="muted mb-24">{sub}</p>}
           {children}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// One-click demo logins: click an icon and its email + password are typed into the form.
+const DEMO_LOGINS = [
+  { key: 'guest', label: 'Guest', Icon: User, email: 'guest@royalstay.com', password: 'Guest@123' },
+  { key: 'super_admin', label: 'Super Admin', Icon: Crown, email: 'superadmin@royalstay.com', password: 'staff@123' },
+  { key: 'admin', label: 'Manager', Icon: Building2, email: 'manager@royalstay.com', password: 'staff@123' },
+  { key: 'receptionist', label: 'Reception', Icon: ConciergeBell, email: 'reception@royalstay.com', password: 'staff@123' },
+  { key: 'housekeeping', label: 'Housekeeping', Icon: Sparkles, email: 'housekeeping@royalstay.com', password: 'staff@123' },
+  { key: 'service', label: 'Service', Icon: BellRing, email: 'service@royalstay.com', password: 'staff@123' },
+  { key: 'accounts', label: 'Accounts', Icon: Calculator, email: 'accounts@royalstay.com', password: 'staff@123' },
+];
+
+function DemoLogins({ email, onPick }) {
+  if (!SHOW_DEMO) return null;
+  return (
+    <div className="demo-logins" role="group" aria-label="Demo logins">
+      <div className="demo-icons">
+        {DEMO_LOGINS.map(({ key, label, Icon: Ic, email: em, password }) => (
+          <button key={key} type="button" title={`${label}: ${em}`} aria-label={`Fill ${label} login`}
+            className={`demo-icon ${email === em ? 'selected' : ''}`} onClick={() => onPick({ email: em, password })}>
+            <span className="di"><Ic size={14} /></span><span className="dl">{label}</span>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -82,6 +109,7 @@ export function Login() {
         <button className="btn btn-primary btn-lg w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign In'}</button>
       </form>
       <p className="center small mt-24">New to Royal Stay? <Link to="/register" className="gold bold">Create an account</Link></p>
+      <DemoLogins email={f.email} onPick={(c) => { setF({ ...f, ...c }); setErrs({}); }} />
       {SHOW_DEMO && <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'Guest@123' : 'any password (6+ chars)'}</div>}
     </AuthShell>
   );
@@ -235,18 +263,13 @@ export function ForgotPassword() {
   );
 }
 
-const ROLE_ICONS = { super_admin: 'Crown', admin: 'Building2', receptionist: 'ConciergeBell', housekeeping: 'Sparkles', service: 'BellRing', accounts: 'Calculator' };
-const ROLE_EMAIL = { super_admin: 'superadmin@royalstay.com', admin: 'manager@royalstay.com', receptionist: 'reception@royalstay.com', housekeeping: 'housekeeping@royalstay.com', service: 'service@royalstay.com', accounts: 'accounts@royalstay.com' };
-
 export function StaffLogin() {
   const { login } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
-  const [role, setRole] = useState('receptionist');
-  const [f, setF] = useState(SHOW_DEMO ? { email: ROLE_EMAIL.receptionist, password: 'staff@123' } : { email: '', password: '' });
+  const [f, setF] = useState(SHOW_DEMO ? { email: 'reception@royalstay.com', password: 'staff@123' } : { email: '', password: '' });
   const [errs, setErrs] = useState({});
-  const pick = (r) => { setRole(r); setF({ ...f, email: ROLE_EMAIL[r] }); setErrs({}); };
   const change = (k) => (ev) => { setF({ ...f, [k]: ev.target.value }); setErrs({ ...errs, [k]: '' }); };
   const submit = async (e) => {
     e.preventDefault();
@@ -261,22 +284,13 @@ export function StaffLogin() {
   };
   return (
     <AuthShell portal="Staff Portal" title="Staff Portal" sub="Sign in to the Royal Stay management suite" art={<>Run the hotel with <em>royal</em> precision.</>}>
-      {SHOW_DEMO && <>
-      <div className="small bold mb-8">Select your role (demo)</div>
-      <div className="role-grid mb-24">
-        {Object.keys(ROLE_EMAIL).map((r) => (
-          <button key={r} type="button" className={`role-card ${role === r ? 'selected' : ''}`} onClick={() => pick(r)}>
-            <span className="ri"><Icon name={ROLE_ICONS[r]} size={17} /></span><span className="small bold">{ROLES[r]}</span>
-          </button>
-        ))}
-      </div>
-      </>}
       <form onSubmit={submit} className="col gap-16" noValidate>
         <Field label="Staff Email" error={errs.email}><div className="input-icon"><Mail size={16} /><input className={`input ${errs.email ? 'invalid' : ''}`} type="email" autoComplete="username" value={f.email} onChange={change('email')} /></div></Field>
         <Field label="Password" error={errs.password}><PasswordInput placeholder="••••••••" autoComplete="current-password" value={f.password} onChange={change('password')} invalid={errs.password} /></Field>
         <button className="btn btn-primary btn-lg w-full"><ShieldCheck size={17} /> Secure Sign In</button>
       </form>
-      <p className="center small mt-24"><Link to="/" className="navy bold">← Back to website</Link></p>
+      <DemoLogins email={f.email} onPick={(c) => { setF({ ...f, ...c }); setErrs({}); }} />
+      <p className="center small mt-16"><Link to="/" className="navy bold">← Back to website</Link></p>
     </AuthShell>
   );
 }
