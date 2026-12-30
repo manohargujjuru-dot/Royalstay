@@ -64,6 +64,15 @@ def test_register_verify_and_reset(client):
     login(client, "new@example.com", "Changed123")
 
 
+def test_register_rejects_duplicate_mobile(client):
+    ok = client.post(f"{API}/auth/register", json={"name": "First Person", "email": "first@example.com", "phone": "9000022222", "password": "Secret123"})
+    assert ok.status_code == 201, ok.text
+    dup = client.post(f"{API}/auth/register", json={"name": "Second Person", "email": "second@example.com", "phone": "9000022222", "password": "Secret123"})
+    assert dup.status_code == 409 and "mobile" in dup.json()["detail"].lower()
+    seeded = client.post(f"{API}/auth/register", json={"name": "Third Person", "email": "third@example.com", "phone": "9876543210", "password": "Secret123"})
+    assert seeded.status_code == 409  # the demo guest already owns this number
+
+
 def test_rbac(client, H):
     assert client.get(f"{API}/users", headers=H["rec"]).status_code == 403
     assert client.get(f"{API}/users", headers=H["admin"]).status_code == 200

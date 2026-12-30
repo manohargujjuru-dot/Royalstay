@@ -14,7 +14,7 @@ from ..database import SessionLocal, get_db
 from ..models import (AuditLog, Booking, ContactMessage, HotelSettings, NotificationLog, NotificationTemplate, Room, ServiceRequest,
                       Transaction, User)
 from ..schemas import BroadcastIn, HotelIn, TemplateToggleIn, UserIn
-from ..security import MANAGERS, STAFF_ROLES, hash_password, require_roles, require_staff, user_from_token
+from ..security import MANAGERS, STAFF_ROLES, hash_password, phone_in_use, require_roles, require_staff, user_from_token
 from ..services import reports
 from ..services.audit import audit
 from ..services.cache import cached_json
@@ -40,6 +40,8 @@ def staff_directory(_: User = Depends(require_staff), db: Session = Depends(get_
 def create_user(body: UserIn, actor: User = Depends(require_roles("super_admin")), db: Session = Depends(get_db)):
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(409, "Email already registered")
+    if phone_in_use(db, body.phone):
+        raise HTTPException(409, "This mobile number is already used by another account")
     temp = body.password or f"Rs@{secrets.token_urlsafe(6)}"
     u = User(name=body.name, email=body.email.lower(), phone=body.phone, role=body.role, status=body.status, verified=True, password_hash=hash_password(temp))
     db.add(u)
@@ -60,6 +62,8 @@ def update_user(uid: int, body: UserIn, actor: User = Depends(require_roles("sup
         raise HTTPException(404, "User not found")
     if u.id == actor.id and (body.status != "Active" or body.role != "super_admin"):
         raise HTTPException(400, "You cannot deactivate or demote your own account")
+    if phone_in_use(db, body.phone, exclude_id=u.id):
+        raise HTTPException(409, "This mobile number is already used by another account")
     u.name, u.email, u.phone, u.role, u.status = body.name, body.email.lower(), body.phone, body.role, body.status
     if body.password:
         u.password_hash = hash_password(body.password)

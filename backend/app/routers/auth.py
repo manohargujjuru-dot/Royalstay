@@ -11,7 +11,7 @@ from ..config import settings
 from ..database import get_db
 from ..models import OtpCode, User
 from ..schemas import ChangePasswordIn, LoginIn, OtpRequestIn, OtpVerifyIn, ProfileIn, RegisterIn, ResetPasswordIn
-from ..security import create_access_token, get_current_user, hash_password, verify_password
+from ..security import create_access_token, get_current_user, hash_password, phone_in_use, verify_password
 from ..services.audit import audit
 from ..services.notify import notify
 
@@ -44,6 +44,8 @@ def _session(user: User) -> dict:
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(409, "An account with this email already exists")
+    if phone_in_use(db, body.phone):
+        raise HTTPException(409, "This mobile number is already registered. Please sign in or use a different number.")
     u = User(name=body.name, email=body.email.lower(), phone=body.phone, password_hash=hash_password(body.password), role="customer", verified=False)
     db.add(u)
     db.commit()
@@ -112,6 +114,8 @@ def me(user: User = Depends(get_current_user)):
 
 @router.patch("/me")
 def update_me(body: ProfileIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if body.phone and phone_in_use(db, body.phone, exclude_id=user.id):
+        raise HTTPException(409, "This mobile number is already registered to another account")
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(user, k, v)
     db.add(user)

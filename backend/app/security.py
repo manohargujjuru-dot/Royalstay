@@ -81,3 +81,18 @@ def require_staff(user: User = Depends(get_current_user)) -> User:
     if user.role not in STAFF_ROLES:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Staff only")
     return user
+
+
+def phone_in_use(db, phone: str, exclude_id: int | None = None) -> bool:
+    """True when another account already uses this mobile number (digits are compared, so '98765 43210' == '9876543210')."""
+    from sqlalchemy import select
+
+    from .models import User
+
+    digits = "".join(c for c in (phone or "") if c.isdigit())[-10:]
+    if not digits:
+        return False
+    for uid, ph in db.execute(select(User.id, User.phone).where(User.phone != "")):
+        if uid != exclude_id and "".join(c for c in ph if c.isdigit())[-10:] == digits:
+            return True
+    return False

@@ -134,7 +134,7 @@ export function Register() {
     setE(er);
     if (Object.keys(er).length) return;
     const r = await register({ name: f.name.trim(), email: f.email.trim(), phone: f.phone, password: f.password });
-    if (!r.ok) return setE({ email: r.error });
+    if (!r.ok) return setE(/mobile/i.test(r.error) ? { phone: r.error } : { email: r.error });
     nav('/verify', { state: { to: f.phone, email: f.email, devOtp: r.devOtp, next: '/account' } });
   };
   return (
