@@ -96,7 +96,7 @@ npm run dev
 
 | Role | Email | Password |
 |---|---|---|
-| Customer | guest@royalstay.com | royal123 |
+| Customer | guest@royalstay.com | Guest@123 |
 | Super Admin | superadmin@royalstay.com | staff@123 |
 | Hotel Admin / Manager | manager@royalstay.com | staff@123 |
 | Receptionist | reception@royalstay.com | staff@123 |

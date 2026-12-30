@@ -60,7 +60,7 @@ STAFF = [
     ("Priya Nair", "accounts@royalstay.com", "9000000008", "accounts", "Active"),
     ("Vikram Shetty", "service2@royalstay.com", "9000000009", "service", "Inactive"),
 ]
-STAFF_PASSWORD, CUSTOMER_PASSWORD = "staff@123", "royal123"
+STAFF_PASSWORD, CUSTOMER_PASSWORD = "staff@123", "Guest@123"
 
 TEMPLATES = [
     ("customer_registration", "Customer Registration", "Customer", True, True, False, "Welcome to Royal Stay, {name}!", "Dear {name}, your Royal Stay account is ready. We look forward to hosting you."),

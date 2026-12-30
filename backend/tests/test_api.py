@@ -27,7 +27,7 @@ def login(c, email, pw="staff@123"):
 @pytest.fixture(scope="module")
 def H(client):
     return {
-        "guest": login(client, "guest@royalstay.com", "royal123"),
+        "guest": login(client, "guest@royalstay.com", "Guest@123"),
         "admin": login(client, "superadmin@royalstay.com"),
         "manager": login(client, "manager@royalstay.com"),
         "rec": login(client, "reception@royalstay.com"),
