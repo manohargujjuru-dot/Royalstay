@@ -8,9 +8,8 @@ import { HOME_BY_ROLE } from '../../auth/rbac';
 import { ROLES } from '../../data/mock';
 import { API_MODE } from '../../api/client';
 
-// Demo helpers (role picker with pre-filled demo logins, demo passwords) show only in local
-// development or mock mode — never on the live website.
-const SHOW_DEMO = import.meta.env.DEV || !API_MODE;
+// Demo helpers (one-click demo logins, demo passwords) are shown on every build, including the live site.
+const SHOW_DEMO = true;
 
 function AuthShell({ children, title, sub, art, portal = 'Guest Login' }) {
   return (
