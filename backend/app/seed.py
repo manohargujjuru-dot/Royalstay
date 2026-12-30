@@ -73,6 +73,7 @@ TEMPLATES = [
     ("payment_reminder", "Payment Reminder", "Customer", True, True, True, "Payment reminder — {code}", "Dear {name}, a balance of {balance} is pending for booking {code}."),
     ("service_confirmed", "Additional Service Confirmation", "Customer", True, False, True, "{service} confirmed", "Dear {name}, your {service} is scheduled for {schedule}."),
     ("new_booking_alert", "New Booking Alert", "Staff", True, False, False, "New booking {code}", "New online booking {code} from {guest}."),
+    ("room_booked", "Room Booked", "Staff", True, False, False, "Room booked — {code}", "{category}, room {room}, has been booked for {check_in} – {check_out} (booking {code}). Please plan housekeeping."),
     ("room_cleaning", "Room Ready for Cleaning", "Staff", False, True, False, "Room {room} needs cleaning", "Room {room} was checked out and needs cleaning."),
     ("service_assigned", "Service Request Assigned", "Staff", False, True, True, "New task: {service}", "Hi {name}, you have been assigned: {service} at {schedule}."),
 ]

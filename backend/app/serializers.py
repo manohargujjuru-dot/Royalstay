@@ -104,7 +104,7 @@ def template(t: m.NotificationTemplate) -> dict:
 
 
 def notif(n: m.NotificationLog) -> dict:
-    return {"id": n.id, "to": n.recipient, "event": n.event, "channel": n.channel, "time": iso(n.created_at), "status": n.status, "error": n.error}
+    return {"id": n.id, "to": n.recipient, "event": n.event, "channel": n.channel, "time": iso(n.created_at), "status": n.status, "error": n.error, "msg": n.message}
 
 
 def audit(a: m.AuditLog) -> dict:

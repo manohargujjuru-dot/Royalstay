@@ -13,7 +13,7 @@ import httpx
 
 from ..config import settings
 from ..database import SessionLocal
-from ..models import NotificationLog, NotificationTemplate
+from ..models import NotificationLog, NotificationTemplate, RoomCategory, User
 from .events import hub
 
 log = logging.getLogger("royalstay.notify")
@@ -126,3 +126,17 @@ def notify_booking(event: str, b, **extra) -> None:
     notify(event, b.guest_name, b.guest_email, b.guest_phone, rich=rich, code=b.code, check_in=b.check_in.strftime("%b %d, %Y"),
            check_out=b.check_out.strftime("%b %d, %Y"), room=b.room_no or "—", total=f"₹{b.total:,}", paid=f"₹{b.paid:,}",
            balance=f"₹{max(0, b.total - b.paid):,}", **extra)
+
+
+def notify_housekeeping_booked(b) -> None:
+    """Tell every active housekeeping staff member that a room has been booked, so they can plan the turnover."""
+    db = SessionLocal()
+    try:
+        staff = [(u.name, u.email, u.phone) for u in db.query(User).filter(User.role == "housekeeping", User.status == "Active")]
+        cat = db.get(RoomCategory, b.category_id)
+        category = cat.name if cat else b.category_id
+    finally:
+        db.close()
+    for name, email, phone in staff:
+        notify("room_booked", name, email, phone, channels=["Email"], label="Room Booked", code=b.code, category=category,
+               room=b.room_no or "to be assigned", check_in=b.check_in.strftime("%b %d, %Y"), check_out=b.check_out.strftime("%b %d, %Y"))

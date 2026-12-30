@@ -16,7 +16,7 @@ from ..models import (AdditionalGuest, Booking, BookingService, Coupon, Housekee
 from ..schemas import BookingCreateIn
 from . import validate
 from .audit import audit
-from .notify import notify, notify_booking
+from .notify import notify, notify_booking, notify_housekeeping_booked
 from .payments import gateway
 from .pricing import advance_amount, booking_coupon, calc_bill, nights, refund_pct, with_tax
 
@@ -382,6 +382,7 @@ def create_booking(db: Session, data: BookingCreateIn, actor: User) -> tuple[Boo
 
     if is_staff:
         notify_booking("booking_confirmed", b)
+        notify_housekeeping_booked(b)
         if b.paid:
             notify_booking("payment_confirmed", b)
     return b, order
@@ -420,6 +421,7 @@ def confirm_online_payment(db: Session, b: Booking, order_id: str, payment_id: s
     notify_booking("booking_confirmed", b)
     notify_booking("payment_confirmed", b, amount=f"₹{txn.amount:,}")
     notify("new_booking_alert", "Front Office", settings.STAFF_ALERT_EMAIL, settings.STAFF_ALERT_PHONE, code=b.code, guest=b.guest_name)
+    notify_housekeeping_booked(b)
     return b
 
 

@@ -18,6 +18,42 @@ export default function DashboardLayout() {
   const ask = useConfirm();
   const [open, setOpen] = useState(false);
   const [bell, setBell] = useState(false);
+  // notifications already read, remembered per signed-in user in this browser
+  const readKey = `royalstay-read-notifs-${user.email || user.id || user.role}`;
+  const [readIds, setReadIds] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(readKey) || '[]')); } catch { return new Set(); } });
+  const saveRead = (set) => { setReadIds(set); localStorage.setItem(readKey, JSON.stringify([...set].slice(-300))); };
+  // each role's bell shows only what concerns that role (managers see everything)
+  const forMe = (n) => {
+    const ev = (n.event || '').toLowerCase();
+    if (n.to === user.name) return true; // anything addressed to this person
+    switch (user.role) {
+      case 'housekeeping': return /room booked|clean|housekeeping/.test(ev);
+      case 'service': return /service|task/.test(ev);
+      case 'accounts': return /payment|refund|cancel/.test(ev);
+      case 'receptionist': return !/staff account|otp/.test(ev);
+      default: return true; // super_admin, admin
+    }
+  };
+  const myNotifs = notifLog.filter(forMe);
+  const unread = myNotifs.filter((n) => !readIds.has(String(n.id))).length;
+  const markAllRead = () => saveRead(new Set([...readIds, ...myNotifs.map((n) => String(n.id))]));
+  const markRead = (id) => { if (!readIds.has(String(id))) saveRead(new Set([...readIds, String(id)])); };
+  // where a notification leads: the page for its topic (and the booking it is about), if this role may open it
+  const targetFor = (n) => {
+    const ev = (n.event || '').toLowerCase();
+    const code = ((n.msg || '').match(/RS-\d{4}-\d+/) || [])[0];
+    const base = /clean|housekeeping|room booked/.test(ev) ? '/app/housekeeping'
+      : /service|task/.test(ev) ? '/app/service-tasks'
+      : /payment/.test(ev) ? '/app/payments'
+      : /check-in/.test(ev) ? '/app/check-in'
+      : /check-out|invoice/.test(ev) ? '/app/check-out'
+      : /enquiry/.test(ev) ? '/app/notifications'
+      : /booking/.test(ev) ? '/app/bookings' : '/app/notifications';
+    const allowed = (path) => items.some((i) => i.path === path);
+    if (!allowed(base)) return code && allowed('/app/bookings') ? `/app/bookings?q=${encodeURIComponent(code)}` : null;
+    return base === '/app/bookings' && code ? `${base}?q=${encodeURIComponent(code)}` : base;
+  };
+  const openNotif = (n) => { markRead(n.id); const to = targetFor(n); if (to) { setBell(false); nav(to); } };
   const [closed, setClosed] = useState(() => localStorage.getItem('royalstay-menu') === 'closed');
   const showMenu = (yes) => {
     localStorage.setItem('royalstay-menu', yes ? 'open' : 'closed');
@@ -100,14 +136,18 @@ export default function DashboardLayout() {
             <div ref={bellRef} style={{ position: 'relative' }}>
               <button className="btn btn-ghost btn-icon" onClick={() => setBell(!bell)} aria-label="Notifications">
                 <Bell size={19} />
-                <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, background: 'var(--error)', borderRadius: '50%' }} />
+                {unread > 0 && <span title={`${unread} unread`} style={{ position: 'absolute', top: 1, right: 0, minWidth: 18, height: 18, padding: '0 5px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--error)', color: '#fff', fontSize: 10.5, fontWeight: 700, lineHeight: 1, borderRadius: 9, border: '2px solid #fff' }}>{unread > 99 ? '99+' : unread}</span>}
               </button>
               {bell && (
                 <div className="card" style={{ position: 'absolute', right: 0, top: 46, width: 320, zIndex: 50 }}>
-                  <div className="card-head"><h3>Recent notifications</h3></div>
+                  <div className="card-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <h3>Recent notifications</h3>
+                    <button type="button" className="gold bold xs" disabled={unread === 0} style={{ opacity: unread === 0 ? 0.45 : 1 }} onClick={markAllRead}>Mark all as read</button>
+                  </div>
                   <div style={{ maxHeight: 320, overflow: 'auto', padding: '4px 18px' }}>
-                    {notifLog.slice(0, 6).map((n) => (
-                      <div key={n.id} className="list-item small">
+                    {myNotifs.length === 0 && <div className="muted small" style={{ padding: '14px 0' }}>No notifications yet.</div>}
+                    {myNotifs.slice(0, 6).map((n) => (
+                      <div key={n.id} className="list-item small" onClick={() => openNotif(n)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && openNotif(n)} style={{ cursor: 'pointer', opacity: readIds.has(String(n.id)) ? 0.6 : 1 }}>
                         <div className="avatar sm navy">{initials(n.to)}</div>
                         <div style={{ flex: 1 }}><b>{n.event}</b><div className="muted xs">{n.to} · {n.channel} · {fmtDateTime(n.time)}</div></div>
                       </div>

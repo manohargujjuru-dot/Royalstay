@@ -109,7 +109,6 @@ export function Login() {
       </form>
       <p className="center small mt-24">New to Royal Stay? <Link to="/register" className="gold bold">Create an account</Link></p>
       <DemoLogins email={f.email} onPick={(c) => { setF({ ...f, ...c }); setErrs({}); }} />
-      {SHOW_DEMO && <div className="notice xs mt-16">Demo guest: guest@royalstay.com / {API_MODE ? 'Guest@123' : 'any password (6+ chars)'}</div>}
     </AuthShell>
   );
 }
