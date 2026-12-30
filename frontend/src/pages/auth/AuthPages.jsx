@@ -54,12 +54,12 @@ const DEMO_LOGINS = [
   { key: 'accounts', label: 'Accounts', Icon: Calculator, email: 'accounts@royalstay.com', password: 'staff@123' },
 ];
 
-function DemoLogins({ email, onPick }) {
+function DemoLogins({ email, onPick, staffOnly = false }) {
   if (!SHOW_DEMO) return null;
   return (
     <div className="demo-logins" role="group" aria-label="Demo logins">
       <div className="demo-icons">
-        {DEMO_LOGINS.map(({ key, label, Icon: Ic, email: em, password }) => (
+        {DEMO_LOGINS.filter((d) => !staffOnly || d.key !== 'guest').map(({ key, label, Icon: Ic, email: em, password }) => (
           <button key={key} type="button" title={`${label}: ${em}`} aria-label={`Fill ${label} login`}
             className={`demo-icon ${email === em ? 'selected' : ''}`} onClick={() => onPick({ email: em, password })}>
             <span className="di"><Ic size={14} /></span><span className="dl">{label}</span>
@@ -287,7 +287,7 @@ export function StaffLogin() {
         <Field label="Password" error={errs.password}><PasswordInput placeholder="••••••••" autoComplete="current-password" value={f.password} onChange={change('password')} invalid={errs.password} /></Field>
         <button className="btn btn-primary btn-lg w-full"><ShieldCheck size={17} /> Secure Sign In</button>
       </form>
-      <DemoLogins email={f.email} onPick={(c) => { setF({ ...f, ...c }); setErrs({}); }} />
+      <DemoLogins staffOnly email={f.email} onPick={(c) => { setF({ ...f, ...c }); setErrs({}); }} />
       <p className="center small mt-16"><Link to="/" className="navy bold">← Back to website</Link></p>
     </AuthShell>
   );
