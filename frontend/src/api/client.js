@@ -69,8 +69,9 @@ export async function openFile(path, filename) {
 export function connectLive(onEvent, onStatus) {
   let ws, timer, closed = false, ping;
   const open = () => {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}${BASE}/ws?token=${encodeURIComponent(session.token() || '')}`);
+    // BASE is either relative ('/api/v1', same host) or the full address of a separately hosted backend
+    const root = /^https?:\/\//.test(BASE) ? BASE.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${BASE}`;
+    ws = new WebSocket(`${root.replace(/\/$/, '')}/ws?token=${encodeURIComponent(session.token() || '')}`);
     ws.onopen = () => { onStatus?.(true); ping = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25_000); };
     ws.onmessage = (e) => { try { onEvent(JSON.parse(e.data)); } catch { /* ignore */ } };
     ws.onclose = () => { onStatus?.(false); clearInterval(ping); if (!closed) timer = setTimeout(open, 3000); };
